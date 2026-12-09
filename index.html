@@ -1,0 +1,1725 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>AI Assistant Dashboard</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #17191d;
+        --muted: #626874;
+        --line: #e4e6ea;
+        --soft: #f5f6f8;
+        --green: #28d98b;
+        --blue: #2865ff;
+        --purple: #ad2ce1;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; background: #fff; color: var(--ink); }
+      button, input { font: inherit; }
+      button { color: inherit; }
+      .skip-link { position: fixed; top: 8px; left: 8px; z-index: 30; transform: translateY(-160%); padding: 10px 14px; border-radius: 8px; background: #111318; color: #fff; font-size: 13px; }
+      .skip-link:focus { transform: translateY(0); }
+      .visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+      .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+      .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+      .app { display: flex; min-height: 100vh; }
+
+      .sidebar {
+        position: fixed; inset: 0 auto 0 0; z-index: 5; width: 145px;
+        display: flex; flex-direction: column; padding: 21px 10px 24px;
+        overflow-y: auto; border-right: 1px solid #eceef1; background: #fff; transition: width .2s ease;
+      }
+      .sidebar.is-collapsed { width: 66px; padding: 15px 8px; }
+      .sidebar-header { display: flex; align-items: center; justify-content: space-between; min-height: 50px; margin-bottom: 26px; }
+      .brand { display: grid; place-items: center; width: 44px; height: 50px; }
+      .brand-mark { width: 44px; height: 44px; color: #080a0d; }
+      .sidebar-toggle { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; padding: 0; border: 1px solid #dfe1e5; border-radius: 9px; background: #fff; color: #363b44; cursor: pointer; }
+      .sidebar-toggle:hover { background: #f5f6f8; }
+      .sidebar-toggle .icon { width: 18px; height: 18px; transition: transform .18s ease; }
+      .sidebar.is-collapsed .sidebar-toggle .icon { transform: rotate(180deg); }
+      .sidebar.is-collapsed .sidebar-header { justify-content: center; margin-bottom: 20px; }
+      .sidebar.is-collapsed .brand { display: none; }
+      .nav { display: grid; gap: 7px; }
+      .nav-link {
+        display: flex; align-items: center; gap: 18px; width: 100%; min-height: 40px;
+        padding: 0 11px; border: 0; border-radius: 12px; background: transparent;
+        text-align: left; font-size: 13px; cursor: pointer; transition: background .18s, color .18s;
+      }
+      .nav-link:hover { background: #f3f4f6; }
+      .nav-link.active { background: #101113; color: white; box-shadow: 0 3px 8px #00000020; }
+      .nav-link .icon { width: 19px; height: 19px; }
+      .sidebar-bottom { margin-top: auto; padding: 0 9px; }
+      .sidebar.is-collapsed .nav-link span,
+      .sidebar.is-collapsed .system-status span:last-child,
+      .sidebar.is-collapsed .avatar { display: none; }
+      .sidebar.is-collapsed .nav-link { justify-content: center; padding: 0; }
+      .sidebar.is-collapsed .sidebar-bottom { padding: 0; }
+      .sidebar.is-collapsed .system-status { justify-content: center; padding-bottom: 12px; }
+      .system-status { display: flex; align-items: center; gap: 8px; padding: 0 0 16px; border-bottom: 1px solid #dfe1e5; white-space: nowrap; font-size: 11px; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; flex: 0 0 auto; }
+      .avatar { display: grid; place-items: center; width: 35px; height: 35px; margin-top: 20px; border-radius: 50%; background: #e9eaed; color: #3e424b; font-size: 12px; }
+
+      .workspace { width: calc(100% - 145px); margin-left: 145px; padding: 0 10px 20px 16px; transition: width .2s ease, margin-left .2s ease; }
+      .workspace.sidebar-collapsed { width: calc(100% - 66px); margin-left: 66px; }
+      .topbar { height: 82px; display: flex; align-items: center; justify-content: center; position: relative; border-bottom: 1px solid #f1f2f4; }
+      .mobile-nav-toggle { display: none; }
+      .listen-pill {
+        display: flex; align-items: center; gap: 10px; width: min(524px, 55vw); height: 52px;
+        padding: 0 34px; border: 1px solid #d7d9de; border-radius: 28px; background: #fff;
+        box-shadow: 0 1px 2px #15192308; cursor: pointer; text-align: left;
+      }
+      .listen-pill:hover { border-color: #b7bdc6; }
+      .listen-copy { display: flex; align-items: baseline; gap: 9px; min-width: 0; font-size: 12px; }
+      .listen-copy strong { font-size: 13px; white-space: nowrap; }
+      .listen-copy span:last-child { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .wave { display: flex; align-items: center; gap: 3px; height: 22px; color: #17191d; }
+      .wave i { display: block; width: 2px; height: 8px; background: currentColor; border-radius: 3px; }
+      .wave i:nth-child(2), .wave i:nth-child(6) { height: 14px; }
+      .wave i:nth-child(3), .wave i:nth-child(5) { height: 19px; }
+      .wave i:nth-child(4) { height: 11px; }
+      .top-actions { position: absolute; right: 3px; display: flex; align-items: center; gap: 15px; }
+      .icon-button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+      .icon-button:hover { background: #f3f4f6; }
+      .icon-button .icon { width: 19px; height: 19px; }
+      .top-divider { width: 1px; height: 22px; background: #bfc2c8; }
+      .notification-badge { position: absolute; top: 0; right: -3px; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border: 2px solid #fff; border-radius: 10px; background: #c62828; color: #fff; font-size: 9px; font-weight: 700; line-height: 1; }
+
+      .welcome-row { display: grid; grid-template-columns: minmax(320px, 1fr) 2.45fr; align-items: center; gap: 18px; min-height: 98px; }
+      .welcome h1 { margin: 0 0 5px; font-size: clamp(24px, 2.6vw, 35px); font-weight: 650; letter-spacing: -1.5px; line-height: 1.16; }
+      .welcome p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+      .welcome .sample-note { margin-top: 6px; color: #525966; font-size: 11px; font-weight: 550; }
+      .stat-strip { display: grid; grid-template-columns: 1.15fr .9fr 1.2fr 1.85fr; gap: 9px; }
+      .stat-card { display: flex; align-items: flex-start; gap: 11px; min-height: 80px; padding: 12px 12px 9px; border: 1px solid var(--line); border-radius: 9px; }
+      .stat-card .icon { width: 21px; height: 21px; margin-top: 1px; }
+      .stat-number { display: flex; align-items: baseline; gap: 5px; font-size: 19px; font-weight: 550; line-height: 1.25; }
+      .stat-number small { font-size: 12px; font-weight: 450; }
+      .stat-label { margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+      .dashboard-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 236px 181px 150px; gap: 15px 8px; }
+      .card { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 1px 2px #10182808; }
+      .messages { grid-column: span 3; grid-row: 1; }
+      .health { grid-column: span 3; grid-row: 1; }
+      .orders { grid-column: span 3; grid-row: 1; }
+      .feed { grid-column: span 3; grid-row: 1 / span 2; }
+      .calendar { grid-column: span 3; grid-row: 2; }
+      .work { grid-column: span 3; grid-row: 2; }
+      .transport { grid-column: span 3; grid-row: 2; }
+      .activity-overview { grid-column: span 4; grid-row: 3; }
+      .command-card { grid-column: span 3; grid-row: 3; }
+      .quick-actions { grid-column: span 5; grid-row: 3; }
+      .card-heading { display: flex; align-items: center; gap: 11px; height: 54px; padding: 0 14px; }
+      .card-heading .icon { width: 21px; height: 21px; }
+      .card-heading h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.3px; }
+      .heading-action { display: flex; align-items: center; gap: 10px; margin-left: auto; border: 0; background: transparent; font-size: 11px; cursor: pointer; }
+      .heading-action .icon { width: 16px; height: 16px; }
+      .status { display: flex; align-items: center; gap: 6px; color: #292d34; font-size: 11px; }
+      .status .dot { width: 8px; height: 8px; }
+
+      .messages-list { display: grid; gap: 2px; padding: 0 10px; }
+      .message-row { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 43px; padding: 3px 6px 3px 15px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
+      .message-row:hover { background: #f7f8fa; }
+      .message-row::before { content: ""; position: absolute; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+      .service-icon { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; color: #fff; font-size: 13px; font-weight: 700; }
+      .service-icon.whatsapp { border-radius: 50%; background: #27c981; }
+      .service-icon.gmail { color: #e3463a; background: transparent; font-size: 17px; }
+      .service-icon.discord { background: #5865f2; }
+      .service-icon.chat { border-radius: 50%; background: #55a1f7; }
+      .message-text, .event-text, .task-copy, .ride-copy { min-width: 0; flex: 1; }
+      .message-text strong, .event-text strong, .task-copy strong, .ride-copy strong { display: block; overflow: hidden; font-size: 12px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+      .message-text span, .event-text span, .task-copy span, .ride-copy span { display: block; overflow: hidden; margin-top: 2px; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+      .time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+      .health-content { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; padding: 0 15px 0 19px; }
+      .health-ring { position: relative; display: grid; place-items: center; width: min(128px, 100%); aspect-ratio: 1; margin: 0 auto; }
+      .health-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+      .ring-track, .ring-progress { fill: none; stroke-width: 7; }
+      .ring-track { stroke: #f0f1f3; }
+      .ring-progress { stroke: #39d6a0; stroke-linecap: round; stroke-dasharray: 270; stroke-dashoffset: 67; }
+      .ring-label { text-align: center; }
+      .ring-label strong { display: block; font-size: 27px; font-weight: 600; line-height: 1.1; }
+      .ring-label span { font-size: 12px; }
+      .health-metrics { display: grid; gap: 16px; }
+      .metric { display: flex; align-items: center; gap: 11px; }
+      .metric .icon { width: 19px; height: 19px; }
+      .metric strong { display: block; font-size: 13px; font-weight: 550; }
+      .metric span { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+      .health-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 0; color: #4b535f; font-size: 11px; }
+      .health-note .icon { width: 13px; height: 13px; color: #235a48; }
+
+      .order-list { display: grid; gap: 9px; padding: 0 13px 10px 18px; }
+      .order-item { display: grid; grid-template-columns: 94px 1fr; align-items: center; gap: 18px; min-height: 85px; }
+      .product-image { display: grid; place-items: center; height: 83px; border-radius: 10px; background: #f4f5f7; color: #a4a8b0; }
+      .product-image .icon { width: 57px; height: 57px; stroke-width: 1.4; }
+      .shoe-art { font-size: 47px; line-height: 1; filter: grayscale(1); }
+      .product-copy strong { display: block; font-size: 12px; font-weight: 550; }
+      .product-copy span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+      .progress { height: 6px; margin-top: 11px; overflow: hidden; border-radius: 5px; background: #e7e8eb; }
+      .progress span { display: block; width: 64%; height: 100%; border-radius: inherit; background: #111; }
+      .delivered { display: flex; align-items: center; gap: 5px; color: #176541 !important; }
+      .delivered .dot { width: 9px; height: 9px; }
+
+      .feed-list { padding: 0 12px 4px 17px; }
+      .feed-item { position: relative; display: flex; align-items: flex-start; gap: 13px; min-height: 54px; padding: 8px 0 5px; }
+      .feed-item:not(:last-child)::after { content: ""; position: absolute; top: 31px; bottom: -7px; left: 10px; width: 1px; background: #e8eaed; }
+      .feed-icon { z-index: 1; display: grid; place-items: center; width: 21px; height: 21px; background: white; }
+      .feed-icon .icon { width: 20px; height: 20px; }
+      .feed-item:nth-child(3) .feed-icon { border-radius: 50%; background: #43d5a2; color: #fff; }
+      .feed-item:nth-child(3) .feed-icon .icon { width: 17px; height: 17px; }
+      .feed-item .event-text strong { font-size: 11px; }
+      .feed-item .event-text span { font-size: 11px; }
+      .feed-item .time { padding-top: 2px; }
+
+      .calendar-list, .task-list, .ride-list { padding: 0 12px 8px; }
+      .calendar-event { display: flex; align-items: flex-start; gap: 11px; min-height: 36px; padding: 7px 8px; border-radius: 9px; }
+      .calendar-event.selected { background: #f0f4ff; }
+      .calendar-event strong { display: block; font-size: 11px; font-weight: 550; }
+      .calendar-event span { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+      .event-dot { width: 9px; height: 9px; margin: 5px 0 0 2px; border-radius: 50%; }
+      .event-dot.blue { background: #284eff; }
+      .event-dot.pink { background: #d032aa; }
+      .event-dot.green { background: #22d30d; }
+      .task-row { display: flex; align-items: flex-start; gap: 11px; width: 100%; min-height: 42px; padding: 5px 5px; border: 0; background: transparent; text-align: left; cursor: pointer; }
+      .task-check { display: grid; place-items: center; width: 19px; height: 19px; margin-top: 1px; border: 2px solid #8a909a; border-radius: 50%; color: #fff; }
+      .task-row.done .task-check { border-color: #3ed7a0; background: #3ed7a0; }
+      .task-row.done .task-check .icon { width: 13px; height: 13px; stroke-width: 2.5; }
+      .task-row.done .task-copy strong { text-decoration: line-through; color: #626874; }
+      .ride-row { display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 2px 3px; }
+      .ride-icon { width: 21px; height: 21px; color: var(--blue); }
+      .ride-copy strong { font-size: 11px; }
+      .ride-copy span { font-size: 11px; }
+      .pill { padding: 5px 10px; border-radius: 20px; background: #dcf9ed; color: #176541; font-size: 11px; white-space: nowrap; }
+      .pill.later { background: #f1f2f4; color: #545b66; }
+
+      .overview-content { display: grid; grid-template-columns: 1.7fr .9fr; gap: 8px; align-items: center; padding: 0 14px; }
+      .chart { width: 100%; height: 53px; overflow: visible; }
+      .chart path { fill: none; stroke: #15171a; stroke-width: 2; stroke-linecap: round; }
+      .legend { display: grid; gap: 7px; font-size: 11px; }
+      .legend-row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+      .legend-row strong { margin-left: auto; font-size: 11px; font-weight: 500; }
+      .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+      .legend-dot.black { background: #101114; }
+      .legend-dot.green { background: #26d989; }
+      .legend-dot.purple { background: var(--purple); }
+      .period-select { display: flex; align-items: center; gap: 10px; min-height: 34px; margin-left: auto; padding: 4px 8px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 11px; cursor: pointer; }
+      .period-select .icon { width: 12px; height: 12px; }
+      .command-card { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      .command-card .wave { gap: 4px; height: 42px; transform: scale(1.6); margin-bottom: 8px; }
+      .command-card .wave i { width: 3px; }
+      .command-card p { margin: 1px 0 0; font-size: 11px; }
+      .quick-actions .card-heading { height: 42px; }
+      .quick-actions .card-heading .icon { width: 19px; height: 19px; }
+      .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; padding: 0 11px 8px; }
+      .action-button { min-width: 0; min-height: 30px; padding: 4px 8px; border: 1px solid #d7dbe1; border-radius: 15px; background: #fff; font-size: 11px; cursor: pointer; transition: background .15s, border .15s, transform .15s; }
+      .action-button .icon { display: none; }
+      .action-button:hover { border-color: #aeb4bd; background: #f8f9fa; }
+      .action-button:active { transform: scale(.98); }
+
+      .popover { position: fixed; z-index: 10; top: 74px; right: 20px; width: min(320px, calc(100vw - 32px)); max-height: min(60vh, 420px); overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: #fff; box-shadow: 0 12px 34px #10182818; }
+      .popover.impact-popover { width: min(440px, calc(100vw - 32px)); max-height: min(75vh, 620px); }
+      .popover-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+      .popover h3 { flex: 1; margin: 0; font-size: 14px; }
+      .popover-close { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: #fff; cursor: pointer; }
+      .popover-close .icon { width: 15px; height: 15px; }
+      .popover p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .priority-notification-list { display: grid; gap: 8px; margin-top: 10px; }
+      .priority-notification { display: flex; align-items: flex-start; gap: 9px; padding: 10px; border: 1px solid #e6e8ed; border-radius: 9px; background: #fff; }
+      .priority-notification > .icon { width: 17px; height: 17px; margin-top: 1px; color: #444b56; }
+      .priority-notification-copy { min-width: 0; flex: 1; }
+      .priority-notification-copy strong { display: block; color: #252932; font-size: 12px; }
+      .priority-notification-copy p { margin-top: 4px; }
+      .priority-notification-copy small { display: block; margin-top: 6px; color: #7a3434; font-size: 10px; font-weight: 650; }
+      .priority-notification-label { display: inline-block; margin-bottom: 5px; padding: 3px 6px; border-radius: 10px; background: #fff1ef; color: #8c2f25; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+      .impact-intro { margin-bottom: 12px !important; }
+      .impact-section { padding: 11px 0; border-top: 1px solid var(--line); }
+      .impact-section h4 { margin: 0 0 5px; font-size: 12px; }
+      .impact-section ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .impact-section li::marker { color: #525966; }
+      .impact-note { margin-top: 10px !important; padding: 10px; border-radius: 8px; background: #f3f5f8; color: #444b56 !important; }
+      .popover input { width: 100%; height: 36px; margin-top: 9px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; outline: none; font-size: 12px; }
+      .popover input:focus { border-color: #aab1bb; }
+      .full-page { padding: 25px 3px 48px; }
+      .full-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+      .full-page-header h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); font-weight: 650; letter-spacing: -1.2px; }
+      .full-page-header p { max-width: 760px; margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+      .page-kicker { margin: 0 0 6px !important; color: #4b535f !important; font-size: 11px !important; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+      .sample-badge { flex: 0 0 auto; padding: 7px 10px; border: 1px solid #e5e7eb; border-radius: 20px; background: #fafbfc; color: #515966; font-size: 11px; white-space: nowrap; }
+      .page-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+      .page-stat-card, .page-card { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 1px 2px #10182808; }
+      .page-stat-card { padding: 14px 15px; }
+      .page-stat-label { color: #626874; font-size: 11px; }
+      .page-stat-value { margin-top: 6px; font-size: 22px; font-weight: 620; letter-spacing: -.4px; }
+      .page-stat-detail { margin-top: 4px; color: #626874; font-size: 11px; line-height: 1.45; }
+      .page-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(270px, .85fr); gap: 12px; margin-bottom: 12px; align-items: start; }
+      .page-layout.equal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .page-card { overflow: hidden; }
+      .page-card-heading { display: flex; align-items: center; gap: 9px; min-height: 53px; padding: 0 16px; border-bottom: 1px solid #f0f1f3; }
+      .page-card-heading .icon { width: 18px; height: 18px; }
+      .page-card-heading h2 { margin: 0; font-size: 14px; font-weight: 620; }
+      .page-card-heading small { margin-left: auto; color: #626874; font-size: 11px; }
+      .page-card-body { padding: 15px 16px; }
+      .page-card-body.flush { padding: 0; }
+      .page-table-wrap { overflow-x: auto; }
+      .page-table { width: 100%; border-collapse: collapse; text-align: left; }
+      .page-table th { padding: 11px 13px; background: #fafbfc; color: #555d69; font-size: 10px; font-weight: 650; letter-spacing: .045em; text-transform: uppercase; white-space: nowrap; }
+      .page-table td { padding: 12px 13px; border-top: 1px solid #f0f1f3; color: #4b535f; font-size: 11px; line-height: 1.5; vertical-align: middle; }
+      .page-table td strong { display: block; color: #202329; font-size: 11px; font-weight: 580; }
+      .page-table td small { display: block; margin-top: 3px; color: #626874; font-size: 10px; }
+      .page-table tr:hover td { background: #fcfcfd; }
+      .search-match { outline: 2px solid #8ab4ff; outline-offset: 2px; border-radius: 4px; background-color: #f2f6ff !important; }
+      .status-tag { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 20px; background: #e8fbf2; color: #176541; font-size: 10px; white-space: nowrap; }
+      .status-tag.warning { background: #fff5df; color: #79500b; }
+      .status-tag.neutral { background: #f0f1f3; color: #636975; }
+      .status-tag.blue { background: #edf2ff; color: #3a5cc5; }
+      .status-tag .dot { width: 6px; height: 6px; }
+      .detail-list { display: grid; }
+      .detail-row { display: flex; align-items: flex-start; gap: 11px; padding: 12px 0; border-bottom: 1px solid #f0f1f3; }
+      .detail-row:first-child { padding-top: 0; }
+      .detail-row:last-child { padding-bottom: 0; border-bottom: 0; }
+      .detail-row > .icon { width: 17px; height: 17px; margin-top: 1px; color: #4b5563; }
+      .detail-copy { min-width: 0; flex: 1; }
+      .detail-copy strong { display: block; font-size: 11px; font-weight: 590; }
+      .detail-copy span { display: block; margin-top: 4px; color: #626874; font-size: 11px; line-height: 1.5; }
+      .detail-copy .subtle { color: #626874; }
+      .bar-row { display: grid; grid-template-columns: minmax(80px, .8fr) 1.3fr auto; align-items: center; gap: 9px; margin: 11px 0; font-size: 11px; }
+      .bar-row:first-child { margin-top: 0; }
+      .bar-row:last-child { margin-bottom: 0; }
+      .bar-track { height: 7px; overflow: hidden; border-radius: 9px; background: #eff0f2; }
+      .bar-track span { display: block; height: 100%; border-radius: inherit; background: #4b6fff; }
+      .bar-row strong { font-size: 11px; font-weight: 570; }
+      .timeline { display: grid; }
+      .timeline-entry { position: relative; display: grid; grid-template-columns: 67px 20px minmax(0, 1fr); gap: 10px; min-height: 70px; }
+      .timeline-entry:not(:last-child)::after { content: ""; position: absolute; top: 18px; bottom: -3px; left: 86px; width: 1px; background: #e7e9ed; }
+      .timeline-time { padding-top: 3px; color: #626874; font-size: 11px; text-align: right; }
+      .timeline-mark { z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid #e3e6ea; border-radius: 50%; background: white; color: #363b44; }
+      .timeline-mark .icon { width: 12px; height: 12px; }
+      .timeline-copy { padding: 1px 0 14px; }
+      .timeline-copy strong { display: block; font-size: 11px; font-weight: 590; }
+      .timeline-copy span { display: block; margin-top: 4px; color: #626874; font-size: 11px; line-height: 1.5; }
+      .record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .record-tile { padding: 12px; border: 1px solid #eceef1; border-radius: 11px; }
+      .record-tile strong { display: block; font-size: 11px; font-weight: 590; }
+      .record-tile span { display: block; margin-top: 5px; color: #626874; font-size: 11px; line-height: 1.45; }
+      .page-callout { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 12px 14px; border: 1px solid #eceef1; border-radius: 12px; background: #fafbfc; color: #515966; font-size: 11px; line-height: 1.55; }
+      .page-callout .icon { width: 16px; height: 16px; color: #424854; }
+      .ai-message-preview { margin-bottom: 14px; }
+      .ai-message-preview > .page-card-heading { background: #f7f8ff; }
+      .ai-message-preview .page-card-body > p { margin: 0; color: #4b535f; font-size: 12px; line-height: 1.6; }
+      .suggestion-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 13px; }
+      .suggestion-button { min-width: 0; min-height: 84px; padding: 10px; border: 1px solid #dfe3ed; border-radius: 10px; background: #fff; text-align: left; cursor: pointer; }
+      .suggestion-button:hover { border-color: #9aa8ce; background: #fafbff; }
+      .suggestion-button strong { display: block; margin-bottom: 5px; color: #343a46; font-size: 11px; }
+      .suggestion-button span { display: block; color: #555d69; font-size: 11px; line-height: 1.45; }
+      .message-composer { display: grid; gap: 10px; }
+      .message-recipient { margin: 0; color: #555d69; font-size: 12px; }
+      .message-composer label { font-size: 12px; font-weight: 600; }
+      .message-composer textarea { width: 100%; min-height: 142px; resize: vertical; padding: 10px; border: 1px solid #cfd4dc; border-radius: 9px; color: var(--ink); font: inherit; font-size: 12px; line-height: 1.5; }
+      .message-composer textarea:focus-visible { outline: 3px solid #3267d5; outline-offset: 2px; }
+      .message-composer .page-button { justify-self: start; }
+      .page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+      .page-button { min-height: 40px; padding: 0 12px; border: 1px solid #d5d9df; border-radius: 9px; background: white; color: #353a43; font-size: 11px; cursor: pointer; }
+      .page-button:hover { background: #f5f6f8; }
+      .setting-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #f0f1f3; }
+      .setting-row:last-child { border-bottom: 0; }
+      .setting-copy { flex: 1; min-width: 0; }
+      .setting-copy strong { display: block; font-size: 11px; font-weight: 590; }
+      .setting-copy span { display: block; margin-top: 4px; color: #626874; font-size: 11px; line-height: 1.45; }
+      .setting-toggle { position: relative; width: 46px; height: 44px; flex: 0 0 auto; border: 0; background: transparent; cursor: pointer; }
+      .setting-toggle::before { content: ""; position: absolute; top: 11px; left: 4px; width: 38px; height: 22px; border-radius: 20px; background: #a4a9b2; }
+      .setting-toggle::after { content: ""; position: absolute; top: 14px; left: 7px; width: 16px; height: 16px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0002; transition: transform .18s; }
+      .setting-toggle[aria-pressed="true"]::before { background: #18875b; }
+      .setting-toggle[aria-pressed="true"]::after { transform: translateX(16px); }
+      .setting-toggle:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+      .live-update-stack { position: fixed; z-index: 19; right: 18px; bottom: 16px; display: grid; gap: 8px; width: min(360px, calc(100vw - 32px)); max-height: 52vh; overflow: hidden; }
+      .live-update-heading { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid #dfe3e9; border-radius: 11px; background: #fff; box-shadow: 0 8px 26px #10182820; }
+      .live-update-heading strong { flex: 1; font-size: 11px; font-weight: 650; }
+      .live-update-heading small { color: #626874; font-size: 10px; }
+      .update-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 12px; background: #e9efff; color: #294d9b; font-size: 11px; font-weight: 650; }
+      .update-collapse { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid #d5d9df; border-radius: 7px; background: #fff; color: #343a43; cursor: pointer; }
+      .update-collapse:hover { background: #f5f6f8; }
+      .update-collapse .icon { width: 16px; height: 16px; transition: transform .18s ease; }
+      .live-update-stack.is-collapsed .update-collapse .icon { transform: rotate(180deg); }
+      .live-update-stack.is-collapsed .live-update-list { display: none; }
+      .update-pause { min-width: 52px; min-height: 30px; padding: 0 8px; border: 1px solid #d5d9df; border-radius: 7px; background: #fff; color: #343a43; font-size: 11px; cursor: pointer; }
+      .update-pause:hover { background: #f5f6f8; }
+      .live-update-list { display: grid; gap: 8px; min-height: 0; max-height: calc(52vh - 58px); overflow-y: auto; }
+      .live-update-card { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid #dfe3e9; border-radius: 11px; background: #fff; box-shadow: 0 8px 26px #10182820; animation: appear .2s ease-out; }
+      .live-update-card > .icon { width: 19px; height: 19px; margin-top: 1px; color: #39445b; }
+      .live-update-card p { flex: 1; margin: 0; color: #343a43; font-size: 12px; line-height: 1.5; }
+      .update-dismiss { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 auto; margin: -5px -5px 0 0; padding: 0; border: 0; border-radius: 7px; background: transparent; color: #555d69; cursor: pointer; }
+      .update-dismiss:hover { background: #f0f1f3; color: #17191d; }
+      .update-dismiss .icon { width: 15px; height: 15px; }
+      .toast { position: fixed; z-index: 20; right: 24px; bottom: calc(52vh + 26px); max-width: min(360px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: #17191d; color: white; box-shadow: 0 8px 25px #0002; font-size: 12px; animation: appear .2s ease-out; }
+      .nav-backdrop[hidden] { display: none; }
+      .hidden { display: none !important; }
+      @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+      button:focus-visible, input:focus-visible { outline: 3px solid #3267d5; outline-offset: 2px; }
+
+      @media (max-width: 1120px) {
+        .sidebar:not(.is-collapsed) { width: 128px; }
+        .workspace:not(.sidebar-collapsed) { width: calc(100% - 128px); margin-left: 128px; }
+        .welcome-row { grid-template-columns: minmax(220px, .8fr) 2fr; }
+        .dashboard-grid { grid-template-rows: 230px 185px 150px; }
+        .order-item { grid-template-columns: 76px 1fr; gap: 10px; }
+        .product-image { height: 76px; }
+      }
+      @media (max-width: 850px) {
+        .sidebar:not(.is-collapsed) { width: 145px; padding: 15px 10px; }
+        .sidebar-header { margin-bottom: 20px; }
+        .brand-mark { width: 38px; }
+        .workspace:not(.sidebar-collapsed) { width: calc(100% - 145px); margin-left: 145px; padding: 0 12px 18px; }
+        .workspace.sidebar-collapsed { padding: 0 12px 18px; }
+        .welcome-row { grid-template-columns: 1fr; gap: 13px; padding: 17px 0; }
+        .stat-strip { grid-template-columns: repeat(4, 1fr); }
+        .stat-card { min-height: 70px; padding: 9px; gap: 7px; }
+        .dashboard-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto; gap: 10px; }
+        .messages, .health, .orders, .calendar, .work, .transport { grid-column: span 3; grid-row: auto; min-height: 220px; }
+        .feed { grid-column: span 6; grid-row: auto; min-height: 220px; }
+        .activity-overview { grid-column: span 3; grid-row: auto; min-height: 125px; }
+        .command-card { grid-column: span 3; grid-row: auto; min-height: 125px; }
+        .quick-actions { grid-column: span 6; grid-row: auto; min-height: 155px; }
+        .feed-list { display: grid; grid-template-columns: 1fr 1fr; }
+        .page-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .page-layout, .page-layout.equal { grid-template-columns: 1fr; }
+        .suggestion-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 560px) {
+        .topbar { height: 70px; justify-content: flex-start; }
+        .listen-pill { width: calc(100% - 120px); height: 44px; padding: 0 10px; gap: 8px; }
+        .listen-copy { display: block; line-height: 1.35; }
+        .listen-copy strong { margin-right: 5px; font-size: 11px; }
+        .listen-copy span:last-child { display: inline; font-size: 11px; }
+        .top-actions { gap: 4px; }
+        .icon-button { width: 34px; height: 34px; }
+        .welcome h1 { font-size: 27px; }
+        .welcome p { font-size: 12px; }
+        .stat-strip { grid-template-columns: 1fr 1fr; }
+        .stat-card { min-height: 62px; }
+        .stat-number { font-size: 17px; }
+        .dashboard-grid { grid-template-columns: 1fr; }
+        .messages, .health, .orders, .feed, .calendar, .work, .transport, .activity-overview, .command-card, .quick-actions { grid-column: 1; min-height: 210px; }
+        .feed-list { grid-template-columns: 1fr 1fr; }
+        .activity-overview, .command-card { min-height: 125px; }
+        .quick-actions { min-height: 155px; }
+        .card-heading { height: 49px; }
+        .full-page { padding: 19px 0 36px; }
+        .full-page-header { flex-direction: column; margin-bottom: 16px; }
+        .sample-badge { margin-top: -6px; }
+        .page-stat-grid { gap: 7px; }
+        .page-stat-card { padding: 11px; }
+        .page-stat-value { font-size: 19px; }
+        .page-card-heading { padding: 0 12px; }
+        .page-card-body { padding: 12px; }
+        .page-table th, .page-table td { padding-right: 10px; padding-left: 10px; }
+        .record-grid { grid-template-columns: 1fr; }
+        .page-actions { width: 100%; margin-left: 0; }
+      }
+      @media (max-width: 380px) {
+        .listen-pill { width: calc(100% - 124px); padding: 0 6px; }
+        .listen-pill .wave { display: none; }
+        .listen-copy span:last-child { display: none; }
+        .listen-copy strong { font-size: 10px; }
+      }
+      @media (max-width: 700px) {
+        .sidebar, .sidebar.is-collapsed {
+          z-index: 31; width: min(280px, 86vw); height: 100dvh; padding: 16px 12px;
+          transform: translateX(-105%); box-shadow: none; transition: transform .2s ease;
+        }
+        .sidebar.mobile-open { transform: translateX(0); box-shadow: 12px 0 32px #10182824; }
+        .sidebar.is-collapsed .sidebar-header { justify-content: space-between; margin-bottom: 20px; }
+        .sidebar.is-collapsed .brand { display: grid; }
+        .sidebar.is-collapsed .brand-mark { width: 38px; }
+        .sidebar.is-collapsed .nav-link { justify-content: flex-start; padding: 0 11px; }
+        .sidebar.is-collapsed .nav-link span,
+        .sidebar.is-collapsed .system-status span:last-child { display: inline; }
+        .sidebar.is-collapsed .sidebar-toggle .icon { transform: none; }
+        .sidebar.is-collapsed .sidebar-bottom { padding: 0 9px; }
+        .sidebar.is-collapsed .system-status { justify-content: flex-start; padding-bottom: 16px; }
+        .sidebar.is-collapsed .avatar { display: grid; }
+        .nav-backdrop { position: fixed; z-index: 30; inset: 0; display: block; border: 0; background: #10131870; }
+        .workspace, .workspace.sidebar-collapsed, .workspace:not(.sidebar-collapsed) {
+          width: 100%; margin-left: 0; padding: 0 12px 18px;
+        }
+        .topbar { height: 70px; justify-content: flex-start; gap: 7px; padding-right: 112px; }
+        .mobile-nav-toggle { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; padding: 0; border: 1px solid #dfe1e5; border-radius: 9px; background: #fff; cursor: pointer; }
+        .mobile-nav-toggle .icon { width: 19px; height: 19px; }
+        .listen-pill { width: auto; min-width: 0; flex: 1; height: 44px; padding: 0 9px; gap: 7px; }
+        .listen-copy { display: block; line-height: 1.35; }
+        .listen-copy strong { margin-right: 4px; font-size: 11px; }
+        .listen-copy span:last-child { display: inline; font-size: 10px; }
+        .top-actions { right: 0; gap: 2px; }
+        .icon-button { width: 32px; height: 36px; }
+        .icon-button .icon { width: 18px; height: 18px; }
+        .top-divider { height: 18px; }
+        .welcome-row { grid-template-columns: 1fr; gap: 13px; padding: 17px 0; }
+        .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; gap: 10px; }
+        .messages, .health, .orders, .calendar, .work, .transport, .activity-overview, .command-card { grid-column: span 1; grid-row: auto; min-height: 180px; }
+        .feed, .quick-actions { grid-column: span 2; grid-row: auto; min-height: 190px; }
+        .activity-overview, .command-card { min-height: 140px; }
+        .quick-actions { min-height: 155px; }
+        .page-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .page-layout, .page-layout.equal { grid-template-columns: 1fr; }
+        .suggestion-grid { grid-template-columns: 1fr; }
+        .live-update-stack { right: 8px; bottom: 8px; width: min(360px, calc(100vw - 16px)); max-height: 45vh; }
+        .live-update-list { max-height: calc(45vh - 58px); }
+        .toast { right: 8px; bottom: calc(45vh + 18px); }
+        .popover { top: 76px; right: 8px; width: min(440px, calc(100vw - 16px)); max-height: calc(100dvh - 92px); }
+      }
+      @media (max-width: 420px) {
+        .workspace { padding-right: 9px; padding-left: 9px; }
+        .topbar { gap: 5px; padding-right: 105px; }
+        .listen-pill { padding: 0 7px; }
+        .listen-pill .wave { display: none; }
+        .listen-copy span:last-child { display: none; }
+        .top-actions { gap: 0; }
+        .icon-button { width: 30px; }
+        .stat-card { gap: 6px; padding: 9px 7px; }
+        .stat-card .icon { width: 18px; height: 18px; }
+        .messages, .health, .orders, .calendar, .work, .transport { min-height: 195px; }
+        .health-content { grid-template-columns: .9fr 1.1fr; gap: 4px; padding: 0 8px; }
+        .health-ring { width: min(105px, 100%); }
+        .health-metrics { gap: 10px; }
+        .health-note { font-size: 10px; }
+        .order-item { grid-template-columns: 68px minmax(0, 1fr); gap: 8px; }
+        .product-image { height: 70px; }
+        .product-image .icon { width: 44px; height: 44px; }
+        .card-heading { gap: 7px; padding: 0 9px; }
+        .card-heading h2 { font-size: 13px; }
+        .heading-action { gap: 4px; font-size: 10px; }
+        .message-row { gap: 7px; padding-left: 10px; }
+        .feed-list { display: block; }
+      }
+      @media (max-width: 560px) {
+        .workspace, .workspace.sidebar-collapsed, .workspace:not(.sidebar-collapsed) { padding: 0 14px 24px; }
+        .welcome-row { gap: 14px; padding: 19px 0; }
+        .welcome h1 { margin-bottom: 6px; font-size: 28px; }
+        .welcome p { font-size: 13px; }
+        .welcome .sample-note { font-size: 11px; }
+        .dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .messages, .health, .orders, .feed, .calendar, .work, .transport, .activity-overview, .command-card, .quick-actions {
+          grid-column: 1; grid-row: auto; min-height: 0;
+        }
+        .card { border-radius: 14px; }
+        .card-heading { height: 52px; gap: 9px; padding: 0 14px; }
+        .card-heading h2 { font-size: 14px; }
+        .messages-list { gap: 4px; padding: 0 12px 12px; }
+        .message-row { min-height: 54px; gap: 10px; padding: 6px 8px 6px 15px; }
+        .message-text strong, .event-text strong, .task-copy strong, .ride-copy strong { font-size: 12px; }
+        .message-text span, .event-text span, .task-copy span, .ride-copy span { font-size: 11px; }
+        .message-text strong, .message-text span, .event-text strong, .event-text span,
+        .task-copy strong, .task-copy span, .ride-copy strong, .ride-copy span {
+          overflow: visible; text-overflow: clip; white-space: normal;
+        }
+        .health-content { grid-template-columns: minmax(105px, .8fr) minmax(0, 1.2fr); gap: 10px; padding: 0 15px; }
+        .health-ring { width: min(118px, 100%); }
+        .health-metrics { gap: 12px; }
+        .health-note { margin: 10px 12px 13px; font-size: 11px; }
+        .order-list { grid-template-columns: 1fr; gap: 10px; padding: 0 14px 14px; }
+        .order-item { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; min-height: 74px; }
+        .product-image { height: 72px; }
+        .product-image .icon { width: 48px; height: 48px; }
+        .product-copy strong { font-size: 12px; }
+        .product-copy span { font-size: 11px; }
+        .progress { max-width: 220px; margin-top: 8px; }
+        .feed-list { display: block; padding: 0 16px 10px; }
+        .feed-item { min-height: 58px; gap: 12px; padding: 9px 0 7px; }
+        .feed-item .event-text strong, .feed-item .event-text span { font-size: 12px; }
+        .calendar-list, .task-list, .ride-list { padding: 0 14px 12px; }
+        .calendar-event { min-height: 46px; align-items: center; padding: 8px; }
+        .calendar-event strong, .calendar-event span { font-size: 12px; }
+        .task-row { min-height: 52px; align-items: center; padding: 7px 5px; }
+        .ride-row { min-height: 54px; gap: 12px; }
+        .overview-content { grid-template-columns: minmax(0, 1fr) 116px; gap: 14px; padding: 0 14px 14px; }
+        .chart { height: 70px; }
+        .legend { gap: 9px; }
+        .command-card { min-height: 82px; flex-direction: row; gap: 18px; padding: 12px; }
+        .command-card .wave { flex: 0 0 auto; margin: 0; transform: scale(1.25); }
+        .command-card p { font-size: 12px; line-height: 1.45; }
+        .quick-actions .card-heading { height: 49px; }
+        .action-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 12px 14px; }
+        .action-button { display: flex; min-height: 72px; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 8px 4px; border-radius: 11px; font-size: 10px; line-height: 1.25; text-align: center; }
+        .action-button .icon { display: block; width: 21px; height: 21px; color: #414956; }
+        .action-button span { display: block; }
+        .page-stat-grid { gap: 9px; }
+        .page-stat-card { padding: 12px; }
+        .page-stat-label, .page-stat-detail { font-size: 11px; line-height: 1.4; }
+        .page-card-heading { min-height: 54px; height: auto; flex-wrap: wrap; gap: 7px; padding: 10px 13px; }
+        .page-card-heading small { width: 100%; margin: -2px 0 0 25px; }
+        .page-table { min-width: 560px; }
+        .full-page-header { gap: 12px; }
+        .full-page-header p { font-size: 13px; line-height: 1.55; }
+        .live-update-stack { max-height: 36vh; }
+        .live-update-list { max-height: calc(36vh - 58px); }
+        .toast { bottom: calc(36vh + 18px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h3l2.2-6 4.1 12 3.2-9 2 3H21"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2h7.5A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8 14h2M14 14h2M8 17h2"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 8.8c0 5.2-8.8 11-8.8 11S3.2 14 3.2 8.8A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.6z"/></symbol>
+      <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.7z" transform="translate(-1 -2) scale(1.08)"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+      <symbol id="i-message" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-6a7.5 7.5 0 1 1 17-3.5z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5z"/></symbol>
+      <symbol id="i-steps" viewBox="0 0 24 24"><path d="M4 17c3-1 4-2 5-5l2 1 2 3 7 2M5 12l2-4 3 1M13 10l2-4 4 2"/></symbol>
+      <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20v-6M9 20V9M14 20V4M19 20v-9"/></symbol>
+      <symbol id="i-car" viewBox="0 0 24 24"><path d="m5 11 1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11l2 2v5h-2v-2H5v2H3v-5z"/><path d="M5 11h14M7 14h.01M17 14h.01"/></symbol>
+      <symbol id="i-plane" viewBox="0 0 24 24"><path d="m3 11 18-8-7 18-3-7-8-3zM11 14l5-5"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7" r="4"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.9M16 3.2a4 4 0 0 1 0 7.6"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-13h-7z"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7"/><path d="m16 16 5 5"/></symbol>
+      <symbol id="i-bag" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2M8 12h8"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.5 6.5L20 12l-6.5 1.5L12 20l-1.5-6.5L4 12l6.5-2.5z"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+      <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    </svg>
+
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="brand" aria-label="AI dashboard">
+            <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <path d="M7 38 22 8l17 30h-8L22 19 14 38H7Z" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="m20 31 5-9 6 11h-7" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="primaryNav" title="Collapse sidebar"><svg class="icon"><use href="#i-sidebar"/></svg></button>
+        </div>
+        <nav class="nav" id="primaryNav" aria-label="Main navigation">
+          <button class="nav-link active" data-section="Home" aria-label="Home" aria-current="page" aria-controls="sectionPage" title="Home"><svg class="icon"><use href="#i-grid"/></svg><span>Home</span></button>
+          <button class="nav-link" data-section="Messages" aria-label="Messages" aria-controls="sectionPage" title="Messages"><svg class="icon"><use href="#i-message"/></svg><span>Messages</span></button>
+          <button class="nav-link" data-section="Agents" aria-label="Agents" aria-controls="sectionPage" title="Agents"><svg class="icon"><use href="#i-pulse"/></svg><span>Agents</span></button>
+          <button class="nav-link" data-section="Activity" aria-label="Activity" aria-controls="sectionPage" title="Activity"><svg class="icon"><use href="#i-clock"/></svg><span>Activity</span></button>
+          <button class="nav-link" data-section="Files" aria-label="Files" aria-controls="sectionPage" title="Files"><svg class="icon"><use href="#i-folder"/></svg><span>Files</span></button>
+          <button class="nav-link" data-section="Calendar" aria-label="Calendar" aria-controls="sectionPage" title="Calendar"><svg class="icon"><use href="#i-calendar"/></svg><span>Calendar</span></button>
+          <button class="nav-link" data-section="Health" aria-label="Health" aria-controls="sectionPage" title="Health"><svg class="icon"><use href="#i-heart"/></svg><span>Health</span></button>
+          <button class="nav-link" data-section="Shop" aria-label="Shop" aria-controls="sectionPage" title="Shop"><svg class="icon"><use href="#i-cart"/></svg><span>Shop</span></button>
+          <button class="nav-link" data-section="Settings" aria-label="Settings" aria-controls="sectionPage" title="Settings"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="system-status" role="status" aria-label="System status: all sample systems online"><i class="dot" aria-hidden="true"></i><span>Sample systems online</span></div>
+          <div class="avatar" title="Demo profile" role="img" aria-label="Demo profile">DU</div>
+        </div>
+      </aside>
+
+      <button class="nav-backdrop" id="navBackdrop" type="button" aria-label="Close navigation" hidden></button>
+      <main class="workspace" id="main-content" tabindex="-1">
+        <header class="topbar">
+          <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primaryNav"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+          <button class="listen-pill" id="listenButton" type="button" aria-label="Demo listening indicator" aria-pressed="true">
+            <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="dot" aria-hidden="true"></span>
+            <span class="listen-copy"><strong id="listenState">Indicator on</strong><span id="listenHint">Sample UI only · no audio recorded.</span></span>
+          </button>
+          <div class="top-actions">
+            <button class="icon-button" id="searchButton" type="button" aria-label="Search the current page" aria-expanded="false" aria-controls="popover"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+            <span class="top-divider"></span>
+            <button class="icon-button" id="notificationButton" type="button" aria-label="Notifications, 2 priority updates" aria-expanded="false" aria-controls="popover"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span class="notification-badge" id="priorityNotificationBadge" aria-hidden="true">2</span></button>
+            <button class="icon-button" id="impactButton" type="button" aria-label="Learn how pervasive AI may affect everyday life" title="AI and daily life" aria-haspopup="dialog" aria-expanded="false" aria-controls="popover"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+          </div>
+        </header>
+
+        <section class="welcome-row">
+          <div class="welcome">
+            <h1>Good evening.</h1>
+            <p>A clear snapshot of messages, plans, wellness, and deliveries.</p>
+            <p class="sample-note">Example dashboard · all information is fictional</p>
+          </div>
+          <div class="stat-strip" role="group" aria-label="Sample summary metrics for today">
+            <div class="stat-card"><svg class="icon"><use href="#i-check"/></svg><div><div class="stat-number">12</div><div class="stat-label">Tasks completed<br/>today</div></div></div>
+            <div class="stat-card"><svg class="icon"><use href="#i-calendar"/></svg><div><div class="stat-number">2</div><div class="stat-label">Events<br/>tomorrow</div></div></div>
+            <div class="stat-card"><svg class="icon"><use href="#i-heart"/></svg><div><div class="stat-number">72 <small>bpm</small></div><div class="stat-label">Resting heart rate</div></div></div>
+            <div class="stat-card"><svg class="icon"><use href="#i-cart"/></svg><div><div class="stat-number">1</div><div class="stat-label">Order on the way</div></div></div>
+          </div>
+        </section>
+
+        <section class="dashboard-grid" aria-labelledby="dashboardHeading">
+          <h2 class="visually-hidden" id="dashboardHeading">Dashboard overview</h2>
+          <article class="card messages">
+            <div class="card-heading"><svg class="icon"><use href="#i-message"/></svg><h2>Messages</h2><button class="heading-action" type="button" data-navigate="Messages" aria-label="View all sample messages">View inbox<svg class="icon"><use href="#i-arrow"/></svg></button></div>
+            <div class="messages-list">
+              <button class="message-row" data-message="Friends group: Dinner is still on for 7:30."><span class="service-icon whatsapp" aria-hidden="true">◉</span><span class="message-text"><strong>Friends group</strong><span>Dinner is still on for 7:30.</span></span><span class="time">now</span></button>
+              <button class="message-row" data-message="Studio Team: The agenda is ready for tomorrow's review."><span class="service-icon gmail" aria-hidden="true">✉</span><span class="message-text"><strong>Studio Team</strong><span>Agenda ready for tomorrow's review</span></span><span class="time">2m</span></button>
+              <button class="message-row" data-message="Community Chat: New message in #general."><span class="service-icon discord" aria-hidden="true">◉</span><span class="message-text"><strong>Community Chat</strong><span>New message in #general</span></span><span class="time">5m</span></button>
+              <button class="message-row" data-message="Event host: Running five minutes late."><span class="service-icon chat" aria-hidden="true">●</span><span class="message-text"><strong>Event host</strong><span>Running five minutes late</span></span><span class="time">8m</span></button>
+            </div>
+          </article>
+
+          <article class="card health">
+            <div class="card-heading"><svg class="icon"><use href="#i-heart"/></svg><h2>Health</h2><span class="heading-action"><span class="status"><i class="dot"></i>Sample</span></span></div>
+            <div class="health-content">
+              <div class="health-ring" role="img" aria-label="Fictional resting heart rate: 72 beats per minute"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="43"/><circle class="ring-progress" cx="50" cy="50" r="43"/></svg><div class="ring-label"><strong>72</strong><span>bpm</span></div></div>
+              <div class="health-metrics">
+                <div class="metric"><svg class="icon"><use href="#i-moon"/></svg><div><strong>7h 48m</strong><span>Sleep last night</span></div></div>
+                <div class="metric"><svg class="icon"><use href="#i-steps"/></svg><div><strong>8,230</strong><span>Steps today</span></div></div>
+                <div class="metric"><svg class="icon"><use href="#i-bars"/></svg><div><strong>72%</strong><span>Recovery</span></div></div>
+              </div>
+            </div>
+            <p class="health-note"><svg class="icon"><use href="#i-check"/></svg>Fictional sample values · not medical advice</p>
+          </article>
+
+          <article class="card orders">
+            <div class="card-heading"><svg class="icon"><use href="#i-cart"/></svg><h2>Orders</h2><button class="heading-action" type="button" data-navigate="Shop" aria-label="View all sample orders"><span class="status"><i class="dot" aria-hidden="true"></i>Active</span><svg class="icon"><use href="#i-arrow"/></svg></button></div>
+            <div class="order-list">
+              <div class="order-item"><div class="product-image"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8.5a5 5 0 0 1 10 0v6a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4zM7 10H5v5a2 2 0 0 0 2 2M17 10h2v5a2 2 0 0 1-2 2M9 10h6M9 13h6"/></svg></div><div class="product-copy"><strong>Sample Buds Pro</strong><span>Out for delivery<br/>Arriving today</span><div class="progress" role="progressbar" aria-label="Sample Buds Pro delivery progress" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100"><span aria-hidden="true"></span></div></div></div>
+              <div class="order-item"><div class="product-image"><span class="shoe-art" aria-hidden="true">👟</span></div><div class="product-copy"><strong>Trail Runner 41</strong><span class="delivered"><i class="dot" aria-hidden="true"></i>Delivered</span></div></div>
+            </div>
+          </article>
+
+          <article class="card feed">
+            <div class="card-heading"><svg class="icon"><use href="#i-pulse"/></svg><h2>Activity Feed</h2><span class="heading-action"><span class="status"><i class="dot"></i>Sample</span></span></div>
+            <div class="feed-list">
+              <div class="feed-item"><span class="feed-icon"><svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg></span><div class="event-text"><strong>Your order is on the way</strong><span>Sample Buds Pro · Arriving today</span></div><span class="time">2m</span></div>
+              <div class="feed-item"><span class="feed-icon"><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg></span><div class="event-text"><strong>Ride scheduled</strong><span>Practice pickup · 3:30 PM</span></div><span class="time">7m</span></div>
+              <div class="feed-item"><span class="feed-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div class="event-text"><strong>Project brief submitted</strong><span>Product research · Draft 4</span></div><span class="time">12m</span></div>
+              <div class="feed-item"><span class="feed-icon"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></span><div class="event-text"><strong>Wellness summary ready</strong><span>Sleep duration: 7h 48m</span></div><span class="time">1h</span></div>
+              <div class="feed-item"><span class="feed-icon"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span><div class="event-text"><strong>Home scene updated</strong><span>Living room lights set to 70%</span></div><span class="time">1h</span></div>
+              <div class="feed-item"><span class="feed-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span><div class="event-text"><strong>Event added</strong><span>Project sync · 4:00 PM</span></div><span class="time">2h</span></div>
+            </div>
+          </article>
+
+          <article class="card calendar">
+            <div class="card-heading"><svg class="icon"><use href="#i-calendar"/></svg><h2>Calendar</h2><button class="heading-action" type="button" data-navigate="Calendar">View calendar<svg class="icon"><use href="#i-arrow"/></svg></button></div>
+            <div class="calendar-list">
+              <div class="calendar-event selected"><i class="event-dot blue"></i><div><strong>Team Sync</strong><span>4:00 – 4:30 PM</span></div></div>
+              <div class="calendar-event"><i class="event-dot pink"></i><div><strong>Gym</strong><span>6:00 – 7:00 PM</span></div></div>
+              <div class="calendar-event"><i class="event-dot green"></i><div><strong>Dinner plans</strong><span>7:30 PM</span></div></div>
+            </div>
+          </article>
+
+          <article class="card work">
+            <div class="card-heading"><svg class="icon"><use href="#i-bag"/></svg><h2>Work</h2><button class="heading-action" data-toast="Your work tasks are up to date.">Active<svg class="icon"><use href="#i-arrow"/></svg></button></div>
+            <div class="task-list">
+              <button class="task-row done" aria-pressed="true"><span class="task-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span><span class="task-copy"><strong>Complete product research brief</strong><span>Due today · 11:59 PM</span></span></button>
+              <button class="task-row" aria-pressed="false"><span class="task-check" aria-hidden="true"></span><span class="task-copy"><strong>Update portfolio case study</strong><span>Due tomorrow · 2:00 PM</span></span></button>
+              <button class="task-row" aria-pressed="false"><span class="task-check" aria-hidden="true"></span><span class="task-copy"><strong>Review project feedback</strong><span>Due tomorrow · 4:30 PM</span></span></button>
+            </div>
+          </article>
+
+          <article class="card transport">
+            <div class="card-heading"><svg class="icon"><use href="#i-car"/></svg><h2>Transportation</h2><button class="heading-action" type="button" data-toast="Sample transportation summary: 2 rides and 1 flight. No travel service is connected.">Sample trips<svg class="icon"><use href="#i-arrow"/></svg></button></div>
+            <div class="ride-list">
+              <div class="ride-row"><svg class="ride-icon icon" aria-hidden="true"><use href="#i-car"/></svg><span class="ride-copy"><strong>Ride to central station</strong><span>Today · 3:00 PM · 18 min</span></span><span class="pill">On time</span></div>
+              <div class="ride-row"><svg class="ride-icon icon" aria-hidden="true"><use href="#i-users"/></svg><span class="ride-copy"><strong>Practice pickup</strong><span>Today · 5:30 PM · West entrance</span></span><span class="pill">On time</span></div>
+              <div class="ride-row"><svg class="ride-icon icon" aria-hidden="true"><use href="#i-plane"/></svg><span class="ride-copy"><strong>Flight to Harbor City</strong><span>Sun, Dec 13 · 6:20 PM</span></span></div>
+            </div>
+          </article>
+
+          <article class="card activity-overview">
+            <div class="card-heading"><svg class="icon"><use href="#i-bars"/></svg><h2>Recent Activity Overview</h2><button class="period-select" id="periodButton" type="button" aria-label="Activity range: last 7 days. Activate to cycle range.">7d<svg class="icon"><use href="#i-chevron"/></svg></button></div>
+            <div class="overview-content">
+              <svg class="chart" role="img" viewBox="0 0 280 60" preserveAspectRatio="none" aria-label="Fictional seven-day activity trend"><path d="M2 49 C16 42 21 39 34 36 S53 22 67 21 S91 34 110 37 S130 42 145 33 S169 28 184 18 S207 5 225 12 S244 22 254 14 S267 5 278 8"/></svg>
+              <div class="legend">
+                <div class="legend-row"><i class="legend-dot black"></i>Work<strong>42%</strong></div>
+                <div class="legend-row"><i class="legend-dot green"></i>Personal<strong>35%</strong></div>
+                <div class="legend-row"><i class="legend-dot purple"></i>Health<strong>23%</strong></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card command-card" aria-label="Voice assistant">
+            <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <p id="commandPrompt">Demo indicator on · no audio is captured.</p>
+          </article>
+
+          <article class="card quick-actions">
+            <div class="card-heading"><svg class="icon"><use href="#i-bolt"/></svg><h2>Quick Actions</h2></div>
+            <div class="action-grid">
+              <button class="action-button" data-action="Ask anything"><svg class="icon"><use href="#i-message"/></svg><span>Ask anything</span></button>
+              <button class="action-button" data-action="Summarize this"><svg class="icon"><use href="#i-bars"/></svg><span>Summarize this</span></button>
+              <button class="action-button" data-action="Schedule event"><svg class="icon"><use href="#i-calendar"/></svg><span>Schedule event</span></button>
+              <button class="action-button" data-action="Plan my day"><svg class="icon"><use href="#i-clock"/></svg><span>Plan my day</span></button>
+              <button class="action-button" data-action="Order something"><svg class="icon"><use href="#i-cart"/></svg><span>Order something</span></button>
+              <button class="action-button" data-action="Control home"><svg class="icon"><use href="#i-home"/></svg><span>Control home</span></button>
+            </div>
+          </article>
+        </section>
+        <section id="sectionPage" class="hidden"></section>
+      </main>
+    </div>
+
+    <template data-page="Messages">
+      <section class="full-page" aria-labelledby="pageTitle">
+        <header class="full-page-header">
+          <div><p class="page-kicker">Communication / Inbox</p><h1 id="pageTitle">Messages</h1><p>Browse every message in this fictional inbox. Review the AI summary and suggested replies before using them; this demo never sends messages or connects to an account.</p></div>
+          <div class="page-actions"><span class="sample-badge">Fictional demo inbox</span></div>
+        </header>
+        <section class="page-card ai-message-preview" aria-labelledby="messagePreviewTitle">
+          <header class="page-card-heading"><svg class="icon"><use href="#i-spark"/></svg><h2 id="messagePreviewTitle">AI inbox preview</h2><small>8 sample messages · review required</small></header>
+          <div class="page-card-body">
+            <p>Across all 8 messages: two community/social updates, two work messages, one event change, one appointment confirmation, one building notice, and one delivery update. Two appear to need a reply: confirm the dinner plan and acknowledge the project feedback deadline. The event host's delay is informational. This summary can miss context, so check the original message before acting.</p>
+            <div class="suggestion-grid" role="group" aria-label="AI suggested replies">
+              <button class="suggestion-button" type="button" data-fill-reply data-recipient="Friends group" data-reply="Yes, 7:30 works for me. See you then!" aria-label="Draft reply to Friends group: Yes, 7:30 works for me. See you then."><strong>Suggested reply · Friends group</strong><span>Yes, 7:30 works for me. See you then!</span></button>
+              <button class="suggestion-button" type="button" data-fill-reply data-recipient="Studio Team" data-reply="Thanks for sharing the agenda. I'll review it before tomorrow's meeting." aria-label="Draft reply to Studio Team: Thanks for sharing the agenda. I'll review it before tomorrow's meeting."><strong>Suggested reply · Studio Team</strong><span>Thanks for sharing the agenda. I'll review it before tomorrow's meeting.</span></button>
+              <button class="suggestion-button" type="button" data-fill-reply data-recipient="Project lead" data-reply="Thanks for the heads-up. I'll send my feedback by noon tomorrow." aria-label="Draft reply to Project lead: Thanks for the heads-up. I'll send my feedback by noon tomorrow."><strong>Suggested reply · Project lead</strong><span>Thanks for the heads-up. I'll send my feedback by noon tomorrow.</span></button>
+            </div>
+            <div class="page-callout"><svg class="icon"><use href="#i-info"/></svg><span>Suggestions are drafts, not automatic replies. Choose one to place it in the composer, edit it, and review it. Nothing is sent from this demo.</span></div>
+          </div>
+        </section>
+        <div class="page-stat-grid">
+          <div class="page-stat-card"><div class="page-stat-label">Messages in inbox</div><div class="page-stat-value">8</div><div class="page-stat-detail">Across 8 sample senders</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Likely need a reply</div><div class="page-stat-value">2</div><div class="page-stat-detail">Dinner plan · project deadline</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Suggested drafts</div><div class="page-stat-value">3</div><div class="page-stat-detail">Review and edit before use</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Messages sent by AI</div><div class="page-stat-value">0</div><div class="page-stat-detail">No messages are sent</div></div>
+        </div>
+        <div class="page-layout">
+          <section class="page-card" aria-labelledby="allMessagesTitle">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-message"/></svg><h2 id="allMessagesTitle">All messages</h2><small>8 fictional records</small></header>
+            <div class="page-card-body flush page-table-wrap">
+              <table class="page-table">
+                <thead><tr><th>From</th><th>Message</th><th>Received</th><th>Review</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Friends group</strong><small>Community chat</small></td><td>Is dinner still on for 7:30 tonight?</td><td>8:22 PM</td><td><span class="status-tag blue">Reply suggested</span></td></tr>
+                  <tr><td><strong>Studio Team</strong><small>Work email</small></td><td>The agenda is ready for tomorrow's review.</td><td>8:20 PM</td><td><span class="status-tag neutral">Optional</span></td></tr>
+                  <tr><td><strong>Community Chat</strong><small>Group channel</small></td><td>Does anyone have a book recommendation for the weekend?</td><td>8:17 PM</td><td><span class="status-tag neutral">No reply needed</span></td></tr>
+                  <tr><td><strong>Event host</strong><small>Direct message</small></td><td>Running five minutes late; please start without me.</td><td>8:14 PM</td><td><span class="status-tag neutral">Update</span></td></tr>
+                  <tr><td><strong>Project lead</strong><small>Work email</small></td><td>Could you send your case study feedback by noon tomorrow?</td><td>7:52 PM</td><td><span class="status-tag blue">Reply suggested</span></td></tr>
+                  <tr><td><strong>Scheduling desk</strong><small>Appointment notice</small></td><td>Your sample appointment is confirmed for Thursday at 10:00 AM.</td><td>7:31 PM</td><td><span class="status-tag">Confirmed</span></td></tr>
+                  <tr><td><strong>Building updates</strong><small>Community notice</small></td><td>Water maintenance is scheduled tomorrow from 9:00 to 10:30 AM.</td><td>6:48 PM</td><td><span class="status-tag neutral">Notice</span></td></tr>
+                  <tr><td><strong>Delivery support</strong><small>Order update</small></td><td>Your parcel is with the carrier; estimated arrival is 9:00–11:30 PM.</td><td>6:20 PM</td><td><span class="status-tag">Update</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="page-card" aria-labelledby="replyComposerTitle">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-spark"/></svg><h2 id="replyComposerTitle">Reply draft</h2><small>Not sent</small></header>
+            <div class="page-card-body message-composer">
+              <p class="message-recipient">To: <strong id="messageRecipient">Choose a suggested reply</strong></p>
+              <label for="replyDraft">Edit your response</label>
+              <textarea id="replyDraft" placeholder="Choose a suggestion above or write a draft after selecting a recipient."></textarea>
+              <button class="page-button" type="button" data-preview-reply>Preview draft</button>
+              <p class="page-stat-detail">Preview only. This page has no messaging connection and cannot send a reply.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </template>
+
+    <template data-page="Agents">
+      <section class="full-page" aria-labelledby="pageTitle">
+        <header class="full-page-header">
+          <div><p class="page-kicker">Automation workspace / Operations</p><h1 id="pageTitle">AI Agents</h1><p>Monitor the small specialist assistants handling routine work. Review each agent's current assignment, latest run, service health, and scheduled check-in before using its output.</p></div>
+          <div class="page-actions"><span class="sample-badge">Fictional demo data</span><button class="page-button" data-demo-action="Sample service check: 5 of 5 fictional agents are online.">System check</button></div>
+        </header>
+        <div class="page-stat-grid">
+          <div class="page-stat-card"><div class="page-stat-label">Agents online</div><div class="page-stat-value">5 / 5</div><div class="page-stat-detail">All sample services responding</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Tasks handled today</div><div class="page-stat-value">38</div><div class="page-stat-detail">29 completed automatically</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Average response</div><div class="page-stat-value">4.2 sec</div><div class="page-stat-detail">Across 38 completed runs</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Needs review</div><div class="page-stat-value">2 items</div><div class="page-stat-detail">Nothing is blocked or overdue</div></div>
+        </div>
+        <div class="page-layout">
+          <section class="page-card">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-pulse"/></svg><h2>Agent roster</h2><small>5 configured</small></header>
+            <div class="page-card-body flush page-table-wrap">
+              <table class="page-table"><thead><tr><th>Agent</th><th>Current assignment</th><th>Last run</th><th>State</th></tr></thead><tbody>
+                <tr><td><strong>Daily Planner</strong><small>Schedule · v2.4.1</small></td><td>Prepared tomorrow's 7-event agenda</td><td>8:42 PM · 2.8 sec</td><td><span class="status-tag"><i class="dot"></i>Ready</span></td></tr>
+                <tr><td><strong>Inbox Helper</strong><small>Messages · v1.8.0</small></td><td>Grouped 8 new messages into 3 priorities</td><td>8:39 PM · 5.1 sec</td><td><span class="status-tag blue">Review 1</span></td></tr>
+                <tr><td><strong>Research Assistant</strong><small>Documents · v3.1.2</small></td><td>Compiled 6 source notes for the Product Research Brief</td><td>7:54 PM · 12.4 sec</td><td><span class="status-tag">Ready</span></td></tr>
+                <tr><td><strong>Home Assistant</strong><small>Home · v1.5.7</small></td><td>Confirmed hallway lights at 70%</td><td>7:30 PM · 1.6 sec</td><td><span class="status-tag">Online</span></td></tr>
+                <tr><td><strong>Wellness Coach</strong><small>Health · v2.0.3</small></td><td>Generated a 20-minute evening walk suggestion</td><td>6:15 PM · 3.9 sec</td><td><span class="status-tag warning">Review 1</span></td></tr>
+              </tbody></table>
+            </div>
+          </section>
+          <section class="page-card">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-bars"/></svg><h2>Service health</h2><small>Last checked 8:45 PM</small></header>
+            <div class="page-card-body">
+              <div class="bar-row"><span>Planner</span><div class="bar-track"><span style="width:98%"></span></div><strong>98%</strong></div>
+              <div class="bar-row"><span>Inbox Helper</span><div class="bar-track"><span style="width:94%"></span></div><strong>94%</strong></div>
+              <div class="bar-row"><span>Research</span><div class="bar-track"><span style="width:91%"></span></div><strong>91%</strong></div>
+              <div class="bar-row"><span>Home</span><div class="bar-track"><span style="width:99%"></span></div><strong>99%</strong></div>
+              <div class="bar-row"><span>Wellness</span><div class="bar-track"><span style="width:96%"></span></div><strong>96%</strong></div>
+              <div class="page-callout"><svg class="icon"><use href="#i-spark"/></svg><span>Health score reflects simulated uptime over the last 24 hours. Agent suggestions are drafts; confirm important actions yourself.</span></div>
+            </div>
+          </section>
+        </div>
+        <section class="page-card">
+          <header class="page-card-heading"><svg class="icon"><use href="#i-clock"/></svg><h2>Recent agent runs</h2><small>Today · local time</small></header>
+          <div class="page-card-body flush page-table-wrap">
+            <table class="page-table"><thead><tr><th>Started</th><th>Agent</th><th>Request / result</th><th>Duration</th><th>Outcome</th></tr></thead><tbody>
+              <tr><td>8:42:11 PM</td><td><strong>Daily Planner</strong></td><td>Build tomorrow's plan from calendar and priority tasks</td><td>2.8 sec</td><td><span class="status-tag">Completed</span></td></tr>
+              <tr><td>8:39:03 PM</td><td><strong>Inbox Helper</strong></td><td>Label new messages and flag any that mention deadlines</td><td>5.1 sec</td><td><span class="status-tag warning">Needs review</span></td></tr>
+              <tr><td>7:54:40 PM</td><td><strong>Research Assistant</strong></td><td>Summarize six notes for the Product Research Brief</td><td>12.4 sec</td><td><span class="status-tag">Completed</span></td></tr>
+              <tr><td>7:30:18 PM</td><td><strong>Home Assistant</strong></td><td>Set living-room scene to Evening and verify lights</td><td>1.6 sec</td><td><span class="status-tag">Completed</span></td></tr>
+              <tr><td>6:15:02 PM</td><td><strong>Wellness Coach</strong></td><td>Suggest a low-intensity activity after a long work block</td><td>3.9 sec</td><td><span class="status-tag blue">Suggestion</span></td></tr>
+              <tr><td>5:02:47 PM</td><td><strong>Daily Planner</strong></td><td>Move portfolio review into tomorrow's open 45-minute slot</td><td>4.4 sec</td><td><span class="status-tag">Completed</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+      </section>
+    </template>
+
+    <template data-page="Activity">
+      <section class="full-page" aria-labelledby="pageTitle">
+        <header class="full-page-header">
+          <div><p class="page-kicker">Your workspace / Recent changes</p><h1 id="pageTitle">Activity</h1><p>A detailed timeline of assistant runs and sample changes across your workspace. Timestamps, sources, and outcomes are included so you can understand what happened without opening every tool.</p></div>
+          <div class="page-actions"><span class="sample-badge">Fictional demo data</span><button class="page-button" data-demo-action="This preview does not save review state; all sample events are still listed below.">Review activity</button></div>
+        </header>
+        <div class="page-stat-grid">
+          <div class="page-stat-card"><div class="page-stat-label">Events today</div><div class="page-stat-value">26</div><div class="page-stat-detail">Across 6 connected areas</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Automated actions</div><div class="page-stat-value">11</div><div class="page-stat-detail">No external messages sent</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Manual actions</div><div class="page-stat-value">15</div><div class="page-stat-detail">Tasks, calendar, and files</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Latest update</div><div class="page-stat-value">2 min ago</div><div class="page-stat-detail">Sample Buds Pro delivery status changed</div></div>
+        </div>
+        <div class="page-layout">
+          <section class="page-card">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-clock"/></svg><h2>Today, December 8</h2><small>Newest first</small></header>
+            <div class="page-card-body">
+              <div class="timeline">
+                <div class="timeline-entry"><time class="timeline-time">8:43 PM</time><span class="timeline-mark"><svg class="icon"><use href="#i-cart"/></svg></span><div class="timeline-copy"><strong>Sample Buds Pro marked out for delivery</strong><span>Shop tracker · Carrier scan at Central Distribution Hub; estimated arrival window 9:00–11:30 PM.</span></div></div>
+                <div class="timeline-entry"><time class="timeline-time">8:42 PM</time><span class="timeline-mark"><svg class="icon"><use href="#i-calendar"/></svg></span><div class="timeline-copy"><strong>Tomorrow's schedule prepared</strong><span>Daily Planner · 7 events reviewed; 35-minute travel buffer added before the 10:00 AM design review.</span></div></div>
+                <div class="timeline-entry"><time class="timeline-time">8:39 PM</time><span class="timeline-mark"><svg class="icon"><use href="#i-message"/></svg></span><div class="timeline-copy"><strong>Eight messages organized</strong><span>Inbox Helper · 2 work, 3 personal, and 3 community messages; 1 work message flagged for a human reply.</span></div></div>
+                <div class="timeline-entry"><time class="timeline-time">7:54 PM</time><span class="timeline-mark"><svg class="icon"><use href="#i-folder"/></svg></span><div class="timeline-copy"><strong>Research notes summarized</strong><span>Files · Six notes grouped under Product Research / Brief / Sources. Original files were not edited.</span></div></div>
+                <div class="timeline-entry"><time class="timeline-time">7:30 PM</time><span class="timeline-mark"><svg class="icon"><use href="#i-home"/></svg></span><div class="timeline-copy"><strong>Living room switched to Evening scene</strong><span>Home Assistant · Lights set to 70%; thermostat remained at 21°C. Simulated command only.</span></div></div>
+                <div class="timeline-entry"><time class="timeline-time">6:22 PM</time><span class="timeline-mark"><svg class="icon"><use href="#i-check"/></svg></span><div class="timeline-copy"><strong>Product research brief submitted</strong><span>Work · Draft status changed from In progress to Submitted; receipt saved as a sample activity record.</span></div></div>
+                <div class="timeline-entry"><time class="timeline-time">5:06 PM</time><span class="timeline-mark"><svg class="icon"><use href="#i-car"/></svg></span><div class="timeline-copy"><strong>Ride to central station confirmed</strong><span>Transportation · Pickup scheduled for 3:00 PM tomorrow at Sample Building 4.</span></div></div>
+              </div>
+            </div>
+          </section>
+          <div>
+            <section class="page-card">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-bars"/></svg><h2>Activity by area</h2><small>Last 7 days</small></header>
+              <div class="page-card-body">
+                <div class="bar-row"><span>Work</span><div class="bar-track"><span style="width:82%"></span></div><strong>42%</strong></div>
+                <div class="bar-row"><span>Personal</span><div class="bar-track"><span style="width:68%;background:#32cf85"></span></div><strong>35%</strong></div>
+                <div class="bar-row"><span>Health</span><div class="bar-track"><span style="width:45%;background:#ad2ce1"></span></div><strong>23%</strong></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-pulse"/></svg><div class="detail-copy"><strong>Most active day · Thursday</strong><span>31 recorded events, including 12 completed tasks and 4 calendar updates.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-clock"/></svg><div class="detail-copy"><strong>Typical active hours</strong><span>9:15 AM–6:40 PM · strongest activity between 1:00 and 3:00 PM.</span></div></div>
+              </div>
+            </section>
+            <section class="page-card" style="margin-top:12px">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-bolt"/></svg><h2>Automation summary</h2></header>
+              <div class="page-card-body detail-list">
+                <div class="detail-row"><svg class="icon"><use href="#i-calendar"/></svg><div class="detail-copy"><strong>4 calendar suggestions</strong><span>Two accepted, one dismissed, one waiting for review.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-message"/></svg><div class="detail-copy"><strong>5 message drafts prepared</strong><span>All remain drafts; none were sent automatically.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-folder"/></svg><div class="detail-copy"><strong>2 file groups created</strong><span>Original files remain in their source folders.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-check"/></svg><div class="detail-copy"><strong>0 failed runs</strong><span>Last simulated service check completed at 8:45 PM.</span></div></div>
+              </div>
+            </section>
+          </div>
+        </div>
+        <section class="page-card">
+          <header class="page-card-heading"><svg class="icon"><use href="#i-pulse"/></svg><h2>Recent events</h2><small>Showing 8 of 26 records</small></header>
+          <div class="page-card-body flush page-table-wrap">
+            <table class="page-table"><thead><tr><th>Time</th><th>Area</th><th>Event</th><th>Source</th><th>Result</th></tr></thead><tbody>
+              <tr><td>8:43 PM</td><td>Shop</td><td><strong>Delivery status updated</strong><small>Sample Buds Pro · Order #SB-48291</small></td><td>Order tracker</td><td><span class="status-tag blue">Out for delivery</span></td></tr>
+              <tr><td>8:42 PM</td><td>Calendar</td><td><strong>Tomorrow plan generated</strong><small>7 events · 35-minute commute buffer</small></td><td>Daily Planner</td><td><span class="status-tag">Saved</span></td></tr>
+              <tr><td>8:39 PM</td><td>Messages</td><td><strong>Inbox grouped by priority</strong><small>8 messages · 1 reply suggested</small></td><td>Inbox Helper</td><td><span class="status-tag warning">Review</span></td></tr>
+              <tr><td>7:54 PM</td><td>Files</td><td><strong>Research notes grouped</strong><small>Product Research / Brief / Sources</small></td><td>Research Assistant</td><td><span class="status-tag">Completed</span></td></tr>
+              <tr><td>7:30 PM</td><td>Home</td><td><strong>Evening scene selected</strong><small>Living room · 70% brightness</small></td><td>Home Assistant</td><td><span class="status-tag neutral">Simulated</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+      </section>
+    </template>
+
+    <template data-page="Files">
+      <section class="full-page" aria-labelledby="pageTitle">
+        <header class="full-page-header">
+          <div><p class="page-kicker">Your workspace / Library</p><h1 id="pageTitle">Files</h1><p>Browse a fictional document library with storage summaries, folder ownership, revision times, and access labels. File names and metadata below are examples; no real files are connected or changed.</p></div>
+          <div class="page-actions"><span class="sample-badge">Fictional demo data</span><button class="page-button" data-demo-action="Use the search icon to find a filename in this sample library.">Find a file</button></div>
+        </header>
+        <div class="page-stat-grid">
+          <div class="page-stat-card"><div class="page-stat-label">Storage used</div><div class="page-stat-value">18.4 GB</div><div class="page-stat-detail">of 100 GB · 18.4% used</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Documents</div><div class="page-stat-value">246</div><div class="page-stat-detail">12 added in the past 30 days</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Shared with you</div><div class="page-stat-value">7 items</div><div class="page-stat-detail">3 collaborators · 2 teams</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Last backup</div><div class="page-stat-value">8:30 PM</div><div class="page-stat-detail">December 8 · all 4 folders synced</div></div>
+        </div>
+        <div class="page-layout">
+          <section class="page-card">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-folder"/></svg><h2>Folders</h2><small>246 files total</small></header>
+            <div class="page-card-body flush page-table-wrap">
+              <table class="page-table"><thead><tr><th>Folder</th><th>Files</th><th>Size</th><th>Last updated</th><th>Access</th></tr></thead><tbody>
+                <tr><td><strong>01 · Product Research</strong><small>/Projects/ProductResearch</small></td><td>38</td><td>2.8 GB</td><td>Today, 7:54 PM</td><td><span class="status-tag blue">Private</span></td></tr>
+                <tr><td><strong>02 · Studio Projects</strong><small>/Work/Studio/Projects</small></td><td>64</td><td>6.1 GB</td><td>Today, 4:18 PM</td><td><span class="status-tag">Team</span></td></tr>
+                <tr><td><strong>03 · Portfolio</strong><small>/Personal/Portfolio</small></td><td>22</td><td>3.4 GB</td><td>Yesterday, 9:12 PM</td><td><span class="status-tag blue">Private</span></td></tr>
+                <tr><td><strong>04 · Shared with me</strong><small>/Shared/Incoming</small></td><td>7</td><td>1.2 GB</td><td>Dec 6, 11:03 AM</td><td><span class="status-tag warning">Review access</span></td></tr>
+                <tr><td><strong>05 · Receipts &amp; warranties</strong><small>/Personal/Receipts</small></td><td>31</td><td>840 MB</td><td>Dec 3, 2:44 PM</td><td><span class="status-tag blue">Private</span></td></tr>
+                <tr><td><strong>06 · Archive · 2024</strong><small>/Archive/2024</small></td><td>84</td><td>4.06 GB</td><td>Nov 28, 8:50 AM</td><td><span class="status-tag neutral">Read only</span></td></tr>
+              </tbody></table>
+            </div>
+          </section>
+          <div>
+            <section class="page-card">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-bars"/></svg><h2>Storage breakdown</h2><small>18.4 / 100 GB</small></header>
+              <div class="page-card-body">
+                <div class="bar-row"><span>Work</span><div class="bar-track"><span style="width:61%"></span></div><strong>7.3 GB</strong></div>
+                <div class="bar-row"><span>School</span><div class="bar-track"><span style="width:43%;background:#33ce86"></span></div><strong>5.1 GB</strong></div>
+                <div class="bar-row"><span>Personal</span><div class="bar-track"><span style="width:36%;background:#ad2ce1"></span></div><strong>4.3 GB</strong></div>
+                <div class="bar-row"><span>Shared</span><div class="bar-track"><span style="width:14%;background:#f1a832"></span></div><strong>1.7 GB</strong></div>
+                <div class="page-callout"><svg class="icon"><use href="#i-spark"/></svg><span>Next sample cleanup suggestion: remove 3 duplicate exports (about 420 MB) after verifying the originals.</span></div>
+              </div>
+            </section>
+            <section class="page-card" style="margin-top:12px">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-users"/></svg><h2>Shared recently</h2></header>
+              <div class="page-card-body detail-list">
+                <div class="detail-row"><svg class="icon"><use href="#i-folder"/></svg><div class="detail-copy"><strong>Studio_Q4_Launch_Brief.pdf</strong><span>Shared by Project teammate A · Dec 8 at 4:18 PM · Can comment</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-folder"/></svg><div class="detail-copy"><strong>Product_Research_Interview_Notes.docx</strong><span>Shared by Project teammate B · Dec 7 at 1:05 PM · View only</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-folder"/></svg><div class="detail-copy"><strong>Portfolio_Feedback_Round_2.pdf</strong><span>Shared by Reviewer C · Dec 6 at 11:03 AM · Can edit</span></div></div>
+              </div>
+            </section>
+          </div>
+        </div>
+        <section class="page-card">
+          <header class="page-card-heading"><svg class="icon"><use href="#i-clock"/></svg><h2>Recently opened</h2><small>Most recent 8 documents</small></header>
+          <div class="page-card-body flush page-table-wrap">
+            <table class="page-table"><thead><tr><th>File name</th><th>Folder</th><th>Modified</th><th>Size</th><th>Owner</th><th>Access</th></tr></thead><tbody>
+              <tr><td><strong>Product_Research_Brief_v6.docx</strong><small>Document · 14 pages</small></td><td>Product Research</td><td>Today, 8:01 PM</td><td>2.4 MB</td><td>Workspace owner</td><td><span class="status-tag blue">Private</span></td></tr>
+              <tr><td><strong>Interview_Synthesis_12-08.pdf</strong><small>PDF · 9 pages</small></td><td>Product Research</td><td>Today, 7:48 PM</td><td>1.8 MB</td><td>Workspace owner</td><td><span class="status-tag blue">Private</span></td></tr>
+              <tr><td><strong>Studio_Q4_Launch_Brief.pdf</strong><small>PDF · 22 pages</small></td><td>Studio Projects</td><td>Today, 4:18 PM</td><td>8.6 MB</td><td>Project teammate A</td><td><span class="status-tag">Team</span></td></tr>
+              <tr><td><strong>Portfolio_Case_Study_Draft_03.fig</strong><small>Design file · 18 frames</small></td><td>Portfolio</td><td>Yesterday, 9:12 PM</td><td>42.1 MB</td><td>Workspace owner</td><td><span class="status-tag blue">Private</span></td></tr>
+              <tr><td><strong>December_Expense_Log.xlsx</strong><small>Spreadsheet · 4 sheets</small></td><td>Receipts &amp; warranties</td><td>Dec 7, 6:40 PM</td><td>640 KB</td><td>Workspace owner</td><td><span class="status-tag blue">Private</span></td></tr>
+              <tr><td><strong>Weekly_Sync_Notes_Dec_06.docx</strong><small>Document · 3 pages</small></td><td>Studio Projects</td><td>Dec 6, 5:32 PM</td><td>380 KB</td><td>Workspace owner</td><td><span class="status-tag">Team</span></td></tr>
+              <tr><td><strong>Portfolio_Feedback_Round_2.pdf</strong><small>PDF · 6 pages</small></td><td>Shared library</td><td>Dec 6, 11:03 AM</td><td>1.1 MB</td><td>Reviewer C</td><td><span class="status-tag warning">Shared</span></td></tr>
+              <tr><td><strong>Sample_Buds_Pro_Warranty.pdf</strong><small>PDF · 2 pages</small></td><td>Receipts &amp; warranties</td><td>Dec 4, 10:22 AM</td><td>920 KB</td><td>Workspace owner</td><td><span class="status-tag blue">Private</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+      </section>
+    </template>
+
+    <template data-page="Calendar">
+      <section class="full-page" aria-labelledby="pageTitle">
+        <header class="full-page-header">
+          <div><p class="page-kicker">Your workspace / Planning</p><h1 id="pageTitle">Calendar</h1><p>Your sample agenda for Tuesday, December 8 through Monday, December 14. Events include locations, participants, preparation notes, and travel buffers to make the schedule easier to use.</p></div>
+          <div class="page-actions"><span class="sample-badge">Fictional demo data</span><button class="page-button" data-demo-action="Event creation is a preview only; no event was added to the sample calendar.">＋ Preview event</button></div>
+        </header>
+        <div class="page-stat-grid">
+          <div class="page-stat-card"><div class="page-stat-label">Events this week</div><div class="page-stat-value">14</div><div class="page-stat-detail">9 confirmed · 5 flexible</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Next event</div><div class="page-stat-value">Team Sync</div><div class="page-stat-detail">Today at 4:00 PM · 30 minutes</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Travel time</div><div class="page-stat-value">2h 15m</div><div class="page-stat-detail">Across 4 trips this week</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Open focus time</div><div class="page-stat-value">6h 30m</div><div class="page-stat-detail">Best block: Wednesday 1–3 PM</div></div>
+        </div>
+        <div class="page-layout">
+          <section class="page-card">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-calendar"/></svg><h2>Upcoming agenda</h2><small>Local time · Eastern</small></header>
+            <div class="page-card-body flush page-table-wrap">
+              <table class="page-table"><thead><tr><th>Date / time</th><th>Event</th><th>Location / people</th><th>Preparation</th><th>Status</th></tr></thead><tbody>
+                <tr><td><strong>Tue, Dec 8</strong><small>4:00–4:30 PM</small></td><td><strong>Project Sync</strong><small>Quarterly launch planning</small></td><td>Video call · 4 teammates</td><td>Review 3 open decisions</td><td><span class="status-tag">Confirmed</span></td></tr>
+                <tr><td><strong>Tue, Dec 8</strong><small>6:00–7:00 PM</small></td><td><strong>Fitness session</strong><small>Strength + mobility</small></td><td>Community Fitness Center</td><td>Pack training shoes</td><td><span class="status-tag blue">Personal</span></td></tr>
+                <tr><td><strong>Tue, Dec 8</strong><small>7:30–9:00 PM</small></td><td><strong>Group dinner</strong><small>Weekly gathering</small></td><td>Sample Building 4 · Lounge</td><td>Leave by 7:10 PM</td><td><span class="status-tag">Confirmed</span></td></tr>
+                <tr><td><strong>Wed, Dec 9</strong><small>10:00–10:45 AM</small></td><td><strong>Design review</strong><small>Portfolio case study</small></td><td>Studio 204 · reviewer A</td><td>Bring prototype v3</td><td><span class="status-tag">Confirmed</span></td></tr>
+                <tr><td><strong>Wed, Dec 9</strong><small>2:30–3:30 PM</small></td><td><strong>Research study session</strong><small>Methods and findings</small></td><td>Shared Workspace · Table 12</td><td>Read chapters 7–8</td><td><span class="status-tag blue">Study</span></td></tr>
+                <tr><td><strong>Thu, Dec 10</strong><small>11:00–11:30 AM</small></td><td><strong>Planning check-in</strong><small>Winter project plan</small></td><td>Meeting room 214 · program advisor</td><td>Bring draft schedule</td><td><span class="status-tag">Confirmed</span></td></tr>
+                <tr><td><strong>Fri, Dec 11</strong><small>3:00–4:00 PM</small></td><td><strong>Studio sprint demo</strong><small>Quarterly launch milestone</small></td><td>Video call · 8 attendees</td><td>Slides due 1:30 PM</td><td><span class="status-tag warning">Prep needed</span></td></tr>
+                <tr><td><strong>Sun, Dec 13</strong><small>6:20–8:05 PM</small></td><td><strong>Flight to Harbor City</strong><small>HC 2184 · Seat 14A</small></td><td>Regional Airport · Gate B7</td><td>Depart home 4:40 PM</td><td><span class="status-tag">Ticketed</span></td></tr>
+              </tbody></table>
+            </div>
+          </section>
+          <div>
+            <section class="page-card">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-clock"/></svg><h2>Today's plan</h2><small>Tue, Dec 8</small></header>
+              <div class="page-card-body detail-list">
+                <div class="detail-row"><svg class="icon"><use href="#i-bag"/></svg><div class="detail-copy"><strong>3:15 PM · Review launch notes</strong><span>15 min · Finish before the 4:00 PM Team Sync.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-calendar"/></svg><div class="detail-copy"><strong>4:00 PM · Team Sync</strong><span>Zoom · Join link saved in the event details.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-car"/></svg><div class="detail-copy"><strong>5:35 PM · Travel to gym</strong><span>12 min drive · 8 min buffer before your session.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-heart"/></svg><div class="detail-copy"><strong>6:00 PM · Gym session</strong><span>60 min · Strength and mobility workout.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-users"/></svg><div class="detail-copy"><strong>7:30 PM · Dinner</strong><span>Family · reminder set for 7:00 PM.</span></div></div>
+              </div>
+            </section>
+            <section class="page-card" style="margin-top:12px">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-bars"/></svg><h2>Week at a glance</h2></header>
+              <div class="page-card-body">
+                <div class="record-grid">
+                  <div class="record-tile"><strong>Tue · 3 events</strong><span>Team Sync, gym, and family dinner</span></div>
+                  <div class="record-tile"><strong>Wed · 2 events</strong><span>Design review + study block</span></div>
+                  <div class="record-tile"><strong>Thu · 2 events</strong><span>Advisor check-in + focused work</span></div>
+                  <div class="record-tile"><strong>Fri · 3 events</strong><span>Sprint demo, gym, and dinner</span></div>
+                  <div class="record-tile"><strong>Sat · 1 event</strong><span>Portfolio delivery deadline</span></div>
+                  <div class="record-tile"><strong>Sun–Mon · 3 events</strong><span>Harbor City flight, group gathering, and recovery time</span></div>
+                </div>
+                <div class="page-callout"><svg class="icon"><use href="#i-spark"/></svg><span>Suggested focus block: Wednesday, 1:00–3:00 PM. No meetings conflict with this time in the sample schedule.</span></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </template>
+    <template data-page="Health">
+      <section class="full-page" aria-labelledby="pageTitle">
+        <header class="full-page-header">
+          <div><p class="page-kicker">Your workspace / Wellbeing</p><h1 id="pageTitle">Health</h1><p>A detailed, fictional wellness snapshot for Tuesday, December 8. Measurements are illustrative and are not medical advice, clinical records, or a diagnosis.</p></div>
+          <div class="page-actions"><span class="sample-badge">Fictional demo data</span><button class="page-button" data-demo-action="Summary export is a preview only; no file was downloaded.">Preview export</button></div>
+        </header>
+        <div class="page-stat-grid">
+          <div class="page-stat-card"><div class="page-stat-label">Resting heart rate</div><div class="page-stat-value">72 bpm</div><div class="page-stat-detail">7-day sample average · range 68–76</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Sleep last night</div><div class="page-stat-value">7h 48m</div><div class="page-stat-detail">Sleep window 11:14 PM–7:18 AM</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Steps today</div><div class="page-stat-value">8,230</div><div class="page-stat-detail">82% of a 10,000-step sample goal</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Recovery estimate</div><div class="page-stat-value">72 / 100</div><div class="page-stat-detail">Moderate · based on sample rest/activity</div></div>
+        </div>
+        <div class="page-callout"><svg class="icon"><use href="#i-heart"/></svg><span><strong>Important:</strong> These values are made up for a UI demonstration and may not reflect a real person's health. Do not use them to diagnose, treat, or make medical decisions.</span></div>
+        <div class="page-layout" style="margin-top:12px">
+          <div>
+            <section class="page-card">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-moon"/></svg><h2>Sleep detail</h2><small>Monday night</small></header>
+              <div class="page-card-body">
+                <div class="record-grid">
+                  <div class="record-tile"><strong>Time asleep · 7h 48m</strong><span>Estimated in-bed window was 8h 04m; sample sleep efficiency 96.7%.</span></div>
+                  <div class="record-tile"><strong>Deep sleep · 1h 42m</strong><span>21.8% of recorded sleep · longest segment 48 minutes.</span></div>
+                  <div class="record-tile"><strong>REM sleep · 1h 56m</strong><span>24.8% of recorded sleep · three sample REM intervals.</span></div>
+                  <div class="record-tile"><strong>Light sleep · 4h 10m</strong><span>53.4% of recorded sleep · estimated awake time 16 minutes.</span></div>
+                </div>
+                <div class="page-callout"><svg class="icon"><use href="#i-clock"/></svg><span>Sample sleep schedule: wind-down 10:45 PM · lights out 11:14 PM · wake-up 7:18 AM. The sample target is 8 hours.</span></div>
+              </div>
+            </section>
+            <section class="page-card" style="margin-top:12px">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-steps"/></svg><h2>Movement summary</h2><small>Tuesday · sample device</small></header>
+              <div class="page-card-body">
+                <div class="bar-row"><span>Daily steps</span><div class="bar-track"><span style="width:82%;background:#32cf85"></span></div><strong>8,230</strong></div>
+                <div class="bar-row"><span>Active minutes</span><div class="bar-track"><span style="width:64%;background:#4b6fff"></span></div><strong>32 min</strong></div>
+                <div class="bar-row"><span>Stand hours</span><div class="bar-track"><span style="width:75%;background:#ad2ce1"></span></div><strong>9 / 12</strong></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-clock"/></svg><div class="detail-copy"><strong>Most active period · 12:10–12:45 PM</strong><span>2,140 steps recorded during a sample lunchtime walk around campus.</span></div></div>
+              </div>
+            </section>
+          </div>
+          <section class="page-card">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-heart"/></svg><h2>Heart-rate samples</h2><small>Today · bpm</small></header>
+            <div class="page-card-body flush page-table-wrap">
+              <table class="page-table"><thead><tr><th>Time</th><th>Reading</th><th>Context</th></tr></thead><tbody>
+                <tr><td>7:18 AM</td><td><strong>68 bpm</strong></td><td>On waking</td></tr>
+                <tr><td>8:05 AM</td><td><strong>74 bpm</strong></td><td>Getting ready</td></tr>
+                <tr><td>9:30 AM</td><td><strong>71 bpm</strong></td><td>Study session</td></tr>
+                <tr><td>11:12 AM</td><td><strong>76 bpm</strong></td><td>Walking between classes</td></tr>
+                <tr><td>12:34 PM</td><td><strong>88 bpm</strong></td><td>Lunch walk</td></tr>
+                <tr><td>1:20 PM</td><td><strong>73 bpm</strong></td><td>Desk work</td></tr>
+                <tr><td>3:46 PM</td><td><strong>79 bpm</strong></td><td>Afternoon commute</td></tr>
+                <tr><td>5:02 PM</td><td><strong>72 bpm</strong></td><td>Resting sample</td></tr>
+                <tr><td>7:30 PM</td><td><strong>84 bpm</strong></td><td>After dinner walk</td></tr>
+                <tr><td>8:15 PM</td><td><strong>70 bpm</strong></td><td>Evening rest</td></tr>
+              </tbody></table>
+            </div>
+          </section>
+        </div>
+        <section class="page-card">
+          <header class="page-card-heading"><svg class="icon"><use href="#i-bars"/></svg><h2>Weekly wellness log</h2><small>Illustrative 7-day trend</small></header>
+          <div class="page-card-body flush page-table-wrap">
+            <table class="page-table"><thead><tr><th>Day</th><th>Sleep</th><th>Steps</th><th>Active min</th><th>Resting HR</th><th>Recovery</th><th>Note</th></tr></thead><tbody>
+              <tr><td>Tue, Dec 8</td><td>7h 48m</td><td>8,230</td><td>32</td><td>72 bpm</td><td>72 / 100</td><td>Sample current day</td></tr>
+              <tr><td>Mon, Dec 7</td><td>7h 21m</td><td>9,104</td><td>41</td><td>71 bpm</td><td>76 / 100</td><td>Evening gym session</td></tr>
+              <tr><td>Sun, Dec 6</td><td>8h 12m</td><td>6,822</td><td>24</td><td>69 bpm</td><td>84 / 100</td><td>Longer rest window</td></tr>
+              <tr><td>Sat, Dec 5</td><td>7h 05m</td><td>11,420</td><td>58</td><td>73 bpm</td><td>68 / 100</td><td>Busy travel day</td></tr>
+              <tr><td>Fri, Dec 4</td><td>7h 56m</td><td>8,951</td><td>38</td><td>70 bpm</td><td>79 / 100</td><td>Usual routine</td></tr>
+              <tr><td>Thu, Dec 3</td><td>6h 42m</td><td>7,118</td><td>21</td><td>75 bpm</td><td>61 / 100</td><td>Late work session</td></tr>
+              <tr><td>Wed, Dec 2</td><td>8h 03m</td><td>9,766</td><td>46</td><td>69 bpm</td><td>86 / 100</td><td>Recovery day</td></tr>
+            </tbody></table>
+          </div>
+        </section>
+      </section>
+    </template>
+
+    <template data-page="Shop">
+      <section class="full-page" aria-labelledby="pageTitle">
+        <header class="full-page-header">
+          <div><p class="page-kicker">Your workspace / Purchases</p><h1 id="pageTitle">Shop &amp; Orders</h1><p>Review detailed example order history, delivery progress, saved products, and a sample spending summary. This is a visual demo only—no retailer account or payment method is connected.</p></div>
+          <div class="page-actions"><span class="sample-badge">Fictional demo data</span><button class="page-button" data-demo-action="This sample order list is current; no retailer account was contacted.">Refresh preview</button></div>
+        </header>
+        <div class="page-stat-grid">
+          <div class="page-stat-card"><div class="page-stat-label">Orders shown</div><div class="page-stat-value">6</div><div class="page-stat-detail">4 delivered · 1 in transit · 1 processing</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">In-transit order</div><div class="page-stat-value">1 parcel</div><div class="page-stat-detail">Sample Buds Pro · estimated 9–11:30 PM</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Sample spend across listed orders</div><div class="page-stat-value">$336.62</div><div class="page-stat-detail">Tax included · fictional</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Saved for later</div><div class="page-stat-value">4 items</div><div class="page-stat-detail">Combined sample list price $216.95</div></div>
+        </div>
+        <div class="page-layout">
+          <section class="page-card">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-cart"/></svg><h2>Order history</h2><small>Most recent 6 orders</small></header>
+            <div class="page-card-body flush page-table-wrap">
+              <table class="page-table"><thead><tr><th>Order / placed</th><th>Items</th><th>Delivery</th><th>Total</th><th>Status</th></tr></thead><tbody>
+                <tr><td><strong>#SB-48291</strong><small>Dec 6 · 10:42 AM</small></td><td>Sample Buds Pro · USB-C</td><td>Today, 9:00–11:30 PM</td><td>$129.00</td><td><span class="status-tag blue">Out for delivery</span></td></tr>
+                <tr><td><strong>#TR-10537</strong><small>Dec 3 · 2:16 PM</small></td><td>Trail Runner 41 · Slate/Cloud · size 10.5</td><td>Delivered Dec 7</td><td>$89.99</td><td><span class="status-tag">Delivered</span></td></tr>
+                <tr><td><strong>#BK-77103</strong><small>Nov 29 · 6:04 PM</small></td><td>Atomic Habits · paperback</td><td>Delivered Dec 2</td><td>$18.42</td><td><span class="status-tag">Delivered</span></td></tr>
+                <tr><td><strong>#HM-31488</strong><small>Nov 24 · 9:51 AM</small></td><td>Desk lamp · matte graphite</td><td>Delivered Nov 27</td><td>$46.21</td><td><span class="status-tag">Delivered</span></td></tr>
+                <tr><td><strong>#TR-99041</strong><small>Nov 20 · 11:28 AM</small></td><td>Carry-on organizer set · 6 pc</td><td>Delivered Nov 23</td><td>$32.00</td><td><span class="status-tag">Delivered</span></td></tr>
+                <tr><td><strong>#OF-66320</strong><small>Nov 18 · 4:39 PM</small></td><td>Notebook · A5 dotted · 2 pack</td><td>Preparing shipment</td><td>$21.00</td><td><span class="status-tag warning">Processing</span></td></tr>
+              </tbody></table>
+            </div>
+          </section>
+          <div>
+            <section class="page-card">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-bars"/></svg><h2>Spend by category</h2><small>All listed orders · $336.62 total</small></header>
+              <div class="page-card-body">
+                <div class="bar-row"><span>Electronics</span><div class="bar-track"><span style="width:100%"></span></div><strong>$129.00</strong></div>
+                <div class="bar-row"><span>Footwear</span><div class="bar-track"><span style="width:70%;background:#32cf85"></span></div><strong>$89.99</strong></div>
+                <div class="bar-row"><span>Books</span><div class="bar-track"><span style="width:14%;background:#ad2ce1"></span></div><strong>$18.42</strong></div>
+                <div class="bar-row"><span>Home &amp; travel</span><div class="bar-track"><span style="width:77%;background:#f1a832"></span></div><strong>$99.21</strong></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-cart"/></svg><div class="detail-copy"><strong>Average order · $56.10</strong><span>6 sample orders placed since November 18.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-check"/></svg><div class="detail-copy"><strong>Return window closing</strong><span>Trail Runner 41 · sample return deadline Dec 21.</span></div></div>
+              </div>
+            </section>
+            <section class="page-card" style="margin-top:12px">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-car"/></svg><h2>Delivery tracking</h2><small>Order #SB-48291</small></header>
+              <div class="page-card-body detail-list">
+                <div class="detail-row"><svg class="icon"><use href="#i-check"/></svg><div class="detail-copy"><strong>Order confirmed · Dec 6, 10:42 AM</strong><span>Payment confirmed in sample order record.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-check"/></svg><div class="detail-copy"><strong>Left fulfillment center · Dec 7, 6:18 PM</strong><span>Central distribution hub.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-car"/></svg><div class="detail-copy"><strong>Out for delivery · Dec 8, 8:43 PM</strong><span>Central route 14 · estimated 9:00–11:30 PM.</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-clock"/></svg><div class="detail-copy"><strong>Drop-off instructions</strong><span>Leave at front desk · signature not required (sample).</span></div></div>
+              </div>
+            </section>
+          </div>
+        </div>
+        <section class="page-card">
+          <header class="page-card-heading"><svg class="icon"><use href="#i-heart"/></svg><h2>Saved for later</h2><small>4 sample items · $216.95 total</small></header>
+          <div class="page-card-body"><div class="record-grid">
+            <div class="record-tile"><strong>Logitech MX Master 3S</strong><span>Graphite · $99.99 · Saved Nov 30 · price unchanged for 12 days.</span></div>
+            <div class="record-tile"><strong>Hydro Flask 24 oz</strong><span>Birch · $34.95 · Saved Dec 2 · sample listing is in stock.</span></div>
+            <div class="record-tile"><strong>Travel cable organizer</strong><span>Charcoal · $22.02 · Saved Dec 4 · sample rating 4.7 / 5 from 812 reviews.</span></div>
+            <div class="record-tile"><strong>Portable SSD 1 TB</strong><span>Midnight · $59.99 · Saved Dec 7 · sample listing includes a 3-year warranty.</span></div>
+          </div></div>
+        </section>
+      </section>
+    </template>
+
+    <template data-page="Settings">
+      <section class="full-page" aria-labelledby="pageTitle">
+        <header class="full-page-header">
+          <div><p class="page-kicker">Your workspace / Preferences</p><h1 id="pageTitle">Settings</h1><p>Review sample profile, assistant, notification, and connected-service preferences. Switches below work locally in the demo; they do not enable a microphone, connect accounts, or send notifications.</p></div>
+          <div class="page-actions"><span class="sample-badge">Local demo controls</span><button class="page-button" data-demo-action="This is a save preview; no preferences were stored.">Preview save</button></div>
+        </header>
+        <div class="page-stat-grid">
+          <div class="page-stat-card"><div class="page-stat-label">Profile</div><div class="page-stat-value">Demo User</div><div class="page-stat-detail">Example workspace · UTC−05:00</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Assistant mode</div><div class="page-stat-value">Balanced</div><div class="page-stat-detail">Clear answers · ask before actions</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Connected services</div><div class="page-stat-value">5 sample</div><div class="page-stat-detail">No live accounts connected</div></div>
+          <div class="page-stat-card"><div class="page-stat-label">Privacy check</div><div class="page-stat-value">Demo safe</div><div class="page-stat-detail">No personal data is transmitted</div></div>
+        </div>
+        <div class="page-layout equal">
+          <section class="page-card">
+            <header class="page-card-heading"><svg class="icon"><use href="#i-settings"/></svg><h2>Assistant preferences</h2><small>Use switches to try them</small></header>
+            <div class="page-card-body">
+              <div class="setting-row"><div class="setting-copy"><strong>Daily briefing</strong><span>Show a sample summary at 8:00 AM on weekdays.</span></div><button class="setting-toggle" type="button" aria-label="Daily briefing" aria-pressed="true"></button></div>
+              <div class="setting-row"><div class="setting-copy"><strong>Ask before actions</strong><span>Require confirmation before scheduling, sending, or changing anything.</span></div><button class="setting-toggle" type="button" aria-label="Ask before actions" aria-pressed="true"></button></div>
+              <div class="setting-row"><div class="setting-copy"><strong>Voice wake indicator</strong><span>Display the listening state in the header. The demo never records audio.</span></div><button class="setting-toggle" type="button" aria-label="Voice wake indicator" aria-pressed="false"></button></div>
+              <div class="setting-row"><div class="setting-copy"><strong>Weekly activity digest</strong><span>Prepare a sample usage summary every Sunday at 6:00 PM.</span></div><button class="setting-toggle" type="button" aria-label="Weekly activity digest" aria-pressed="true"></button></div>
+              <div class="setting-row"><div class="setting-copy"><strong>Quiet hours</strong><span>Suppress non-urgent sample notifications from 10:30 PM to 7:00 AM.</span></div><button class="setting-toggle" type="button" aria-label="Quiet hours" aria-pressed="true"></button></div>
+            </div>
+          </section>
+          <div>
+            <section class="page-card">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-users"/></svg><h2>Profile &amp; locale</h2></header>
+              <div class="page-card-body detail-list">
+                <div class="detail-row"><svg class="icon"><use href="#i-users"/></svg><div class="detail-copy"><strong>Display name</strong><span>Demo User · preferred name Demo</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-calendar"/></svg><div class="detail-copy"><strong>Time zone</strong><span>Sample Region · UTC−05:00</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-clock"/></svg><div class="detail-copy"><strong>Date and time format</strong><span>December 8, 2026 · 12-hour clock</span></div></div>
+                <div class="detail-row"><svg class="icon"><use href="#i-heart"/></svg><div class="detail-copy"><strong>Units</strong><span>Miles · pounds · Fahrenheit</span></div></div>
+              </div>
+            </section>
+            <section class="page-card" style="margin-top:12px">
+              <header class="page-card-heading"><svg class="icon"><use href="#i-bell"/></svg><h2>Notification schedule</h2></header>
+              <div class="page-card-body flush page-table-wrap">
+                <table class="page-table"><thead><tr><th>Type</th><th>Sample delivery</th><th>Priority</th></tr></thead><tbody>
+                  <tr><td><strong>Daily briefing</strong></td><td>Weekdays · 8:00 AM</td><td>Normal</td></tr>
+                  <tr><td><strong>Calendar reminder</strong></td><td>10 min before event</td><td>High</td></tr>
+                  <tr><td><strong>Delivery update</strong></td><td>On carrier status change</td><td>Normal</td></tr>
+                  <tr><td><strong>Weekly digest</strong></td><td>Sunday · 6:00 PM</td><td>Low</td></tr>
+                </tbody></table>
+              </div>
+            </section>
+          </div>
+        </div>
+        <section class="page-card">
+          <header class="page-card-heading"><svg class="icon"><use href="#i-pulse"/></svg><h2>Connected services</h2><small>All connections are mock data</small></header>
+          <div class="page-card-body flush page-table-wrap">
+            <table class="page-table"><thead><tr><th>Service</th><th>Sample account</th><th>Permissions shown</th><th>Last sync</th><th>Connection</th></tr></thead><tbody>
+              <tr><td><strong>Calendar</strong><small>Scheduling</small></td><td>Demo Schedule</td><td>View events · draft event suggestions</td><td>8:42 PM</td><td><span class="status-tag neutral">Demo only</span></td></tr>
+              <tr><td><strong>Messages</strong><small>Inbox organization</small></td><td>Personal + Studio workspace</td><td>Read previews · prepare drafts</td><td>8:39 PM</td><td><span class="status-tag neutral">Demo only</span></td></tr>
+              <tr><td><strong>Health</strong><small>Wellness summary</small></td><td>Sample wearable profile</td><td>Read sample sleep and activity values</td><td>8:15 PM</td><td><span class="status-tag neutral">Demo only</span></td></tr>
+              <tr><td><strong>Shop</strong><small>Order tracking</small></td><td>Example order history</td><td>Read sample orders · no payment access</td><td>8:43 PM</td><td><span class="status-tag neutral">Demo only</span></td></tr>
+              <tr><td><strong>Home</strong><small>Smart home</small></td><td>Example apartment profile</td><td>Display status · no commands sent</td><td>7:30 PM</td><td><span class="status-tag neutral">Demo only</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+        <div class="page-callout" style="margin-top:12px"><svg class="icon"><use href="#i-spark"/></svg><span><strong>Privacy by design:</strong> This standalone page has no backend and stores no settings. All names, preferences, values, and service statuses are fabricated and remain in this browser session.</span></div>
+      </section>
+    </template>
+
+    <aside class="live-update-stack" aria-label="Automatic fictional site updates">
+      <div class="live-update-heading">
+        <strong>Demo updates</strong>
+        <span class="update-count" id="updateCount" aria-label="0 notifications">0</span>
+        <small id="updateFrequency">Every 5 seconds</small>
+        <button class="update-pause" id="updatePauseButton" type="button" aria-label="Pause automatic demo updates" aria-pressed="false">Pause</button>
+        <button class="update-collapse" id="updateCollapseButton" type="button" aria-label="Collapse demo updates" aria-expanded="true" aria-controls="liveUpdateList" title="Collapse demo updates"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      </div>
+      <div class="live-update-list" id="liveUpdateList" role="status" aria-live="polite" aria-relevant="additions text" aria-atomic="false"></div>
+    </aside>
+    <div id="popover" class="popover hidden" role="dialog" aria-modal="false" aria-labelledby="popoverTitle" tabindex="-1"></div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script>
+      const toast = document.querySelector("#toast");
+      const popover = document.querySelector("#popover");
+      const sectionPage = document.querySelector("#sectionPage");
+      const welcomeRow = document.querySelector(".welcome-row");
+      const dashboardGrid = document.querySelector(".dashboard-grid");
+      const sidebar = document.querySelector(".sidebar");
+      const sidebarToggle = document.querySelector("#sidebarToggle");
+      const mobileNavToggle = document.querySelector("#mobileNavToggle");
+      const navBackdrop = document.querySelector("#navBackdrop");
+      const mobileNavigation = window.matchMedia("(max-width: 700px)");
+      const workspace = document.querySelector(".workspace");
+      const liveUpdateList = document.querySelector("#liveUpdateList");
+      const liveUpdateStack = document.querySelector(".live-update-stack");
+      const updateCount = document.querySelector("#updateCount");
+      const updatePauseButton = document.querySelector("#updatePauseButton");
+      const updateCollapseButton = document.querySelector("#updateCollapseButton");
+      const updateFrequency = document.querySelector("#updateFrequency");
+      const notificationButton = document.querySelector("#notificationButton");
+      const priorityNotificationBadge = document.querySelector("#priorityNotificationBadge");
+      const demoUpdates = [
+        { icon: "i-message", message: "Messages page: 8 fictional items, 3 reply suggestions, and no replies sent." },
+        { icon: "i-spark", message: "AI inbox preview: two sample messages may need a reply; review context before drafting." },
+        { icon: "i-cart", message: "Shop preview: the six listed sample orders total $336.62." },
+        { icon: "i-calendar", message: "Calendar preview: Team Sync is shown from 4:00 to 4:30 PM." },
+        { icon: "i-heart", message: "Health preview: the fictional sleep value is 7h 48m; this is not real health information." },
+        { icon: "i-info", message: "AI and daily life: review each service's data, retention, and permission settings." },
+        { icon: "i-pulse", message: "Agents preview: five fictional agents are listed as online." },
+        { icon: "i-check", message: "Today's dashboard preview: 12 sample tasks completed." },
+        { icon: "i-car", message: "Delivery sample: the parcel arrival window is 9:00–11:30 PM." },
+        { icon: "i-bars", message: "Activity preview: 42% work, 35% personal, and 23% health." }
+      ];
+      const priorityUpdateOptions = [
+        { icon: "i-message", title: "Dinner plan needs confirmation", detail: "The sample Friends group asks whether 7:30 PM tonight still works.", timing: "Tonight · 7:30 PM", label: "Time-sensitive" },
+        { icon: "i-check", title: "Project feedback deadline", detail: "The sample project lead requested case study feedback by noon tomorrow.", timing: "Due tomorrow · 12:00 PM", label: "Deadline" },
+        { icon: "i-cart", title: "Delivery window closing", detail: "The fictional parcel is estimated to arrive during this evening's delivery window.", timing: "Tonight · 9:00–11:30 PM", label: "Time-sensitive" },
+        { icon: "i-info", title: "Building maintenance notice", detail: "A sample building notice lists a water interruption during maintenance.", timing: "Tomorrow · 9:00–10:30 AM", label: "Important" }
+      ];
+      const priorityNotifications = [];
+      const remainingPriorityUpdates = [...priorityUpdateOptions];
+      for (let index = 0; index < 2; index += 1) {
+        const randomIndex = Math.floor(Math.random() * remainingPriorityUpdates.length);
+        priorityNotifications.push(remainingPriorityUpdates.splice(randomIndex, 1)[0]);
+      }
+      let toastTimer;
+      let updateTimer;
+      let listening = true;
+      let currentSection = "Home";
+      let popoverTrigger;
+      let updatesPaused = false;
+      let notificationCount = 0;
+      let updateIndex = Math.floor(Math.random() * demoUpdates.length);
+
+      function hideDecorativeIcons(root) {
+        root.querySelectorAll("svg.icon").forEach((icon) => icon.setAttribute("aria-hidden", "true"));
+      }
+
+      hideDecorativeIcons(document);
+
+      let sidebarExpanded = window.matchMedia("(min-width: 851px)").matches;
+      let sidebarManuallyToggled = false;
+
+      function setSidebarExpanded(expanded) {
+        sidebarExpanded = expanded;
+        sidebar.classList.toggle("is-collapsed", !expanded);
+        workspace.classList.toggle("sidebar-collapsed", !expanded);
+        sidebar.inert = mobileNavigation.matches;
+        sidebarToggle.setAttribute("aria-expanded", String(expanded));
+        sidebarToggle.setAttribute("aria-label", `${expanded ? "Collapse" : "Expand"} sidebar`);
+        sidebarToggle.setAttribute("title", `${expanded ? "Collapse" : "Expand"} sidebar`);
+      }
+
+      function setMobileNavOpen(open, restoreFocus = true) {
+        const isOpen = mobileNavigation.matches && open;
+        sidebar.classList.toggle("mobile-open", isOpen);
+        sidebar.inert = mobileNavigation.matches && !isOpen;
+        navBackdrop.hidden = !isOpen;
+        mobileNavToggle.setAttribute("aria-expanded", String(isOpen));
+        mobileNavToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+        if (mobileNavigation.matches) {
+          sidebarToggle.setAttribute("aria-expanded", String(isOpen));
+          sidebarToggle.setAttribute("aria-label", "Close navigation");
+          sidebarToggle.setAttribute("title", "Close navigation");
+          sidebarToggle.querySelector("use").setAttribute("href", isOpen ? "#i-x" : "#i-sidebar");
+        } else {
+          sidebarToggle.setAttribute("aria-expanded", String(sidebarExpanded));
+          sidebarToggle.setAttribute("aria-label", `${sidebarExpanded ? "Collapse" : "Expand"} sidebar`);
+          sidebarToggle.setAttribute("title", `${sidebarExpanded ? "Collapse" : "Expand"} sidebar`);
+          sidebarToggle.querySelector("use").setAttribute("href", "#i-sidebar");
+        }
+        if (isOpen) sidebar.querySelector(".nav-link.active").focus();
+        else if (restoreFocus && mobileNavigation.matches) mobileNavToggle.focus();
+      }
+
+      setSidebarExpanded(sidebarExpanded);
+      setMobileNavOpen(false, false);
+      sidebarToggle.addEventListener("click", () => {
+        if (mobileNavigation.matches) {
+          setMobileNavOpen(false);
+          return;
+        }
+        sidebarManuallyToggled = true;
+        setSidebarExpanded(!sidebarExpanded);
+      });
+      mobileNavToggle.addEventListener("click", () => {
+        setMobileNavOpen(!sidebar.classList.contains("mobile-open"));
+      });
+      navBackdrop.addEventListener("click", () => setMobileNavOpen(false));
+      mobileNavigation.addEventListener("change", () => setMobileNavOpen(false, false));
+      window.matchMedia("(min-width: 851px)").addEventListener("change", (event) => {
+        if (!sidebarManuallyToggled) setSidebarExpanded(event.matches);
+      });
+
+      function syncNotificationCount() {
+        notificationCount = liveUpdateList.children.length;
+        updateCount.textContent = notificationCount > 99 ? "99+" : String(notificationCount);
+        updateCount.setAttribute("aria-label", `${notificationCount} active demo notification${notificationCount === 1 ? "" : "s"}`);
+        const action = liveUpdateStack.classList.contains("is-collapsed") ? "Expand" : "Collapse";
+        updateCollapseButton.setAttribute("aria-label", `${action} demo updates, ${notificationCount} notification${notificationCount === 1 ? "" : "s"}`);
+        updateCollapseButton.setAttribute("title", `${action} demo updates (${notificationCount})`);
+      }
+
+      function rotateDemoUpdate() {
+        const offset = 1 + Math.floor(Math.random() * (demoUpdates.length - 1));
+        updateIndex = (updateIndex + offset) % demoUpdates.length;
+        const update = demoUpdates[updateIndex];
+        const card = document.createElement("article");
+        card.className = "live-update-card";
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.classList.add("icon");
+        icon.setAttribute("aria-hidden", "true");
+        const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", `#${update.icon}`);
+        icon.append(use);
+        const message = document.createElement("p");
+        message.textContent = update.message;
+        const dismissButton = document.createElement("button");
+        dismissButton.type = "button";
+        dismissButton.className = "update-dismiss";
+        dismissButton.setAttribute("aria-label", `Dismiss notification: ${update.message}`);
+        const dismissIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        dismissIcon.classList.add("icon");
+        dismissIcon.setAttribute("aria-hidden", "true");
+        const dismissUse = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        dismissUse.setAttribute("href", "#i-x");
+        dismissIcon.append(dismissUse);
+        dismissButton.append(dismissIcon);
+        card.append(icon, message, dismissButton);
+        liveUpdateList.prepend(card);
+        while (liveUpdateList.children.length > 4) liveUpdateList.lastElementChild.remove();
+        syncNotificationCount();
+      }
+
+      function setDemoUpdatesPaused(paused) {
+        updatesPaused = paused;
+        updatePauseButton.setAttribute("aria-pressed", String(paused));
+        updatePauseButton.setAttribute("aria-label", `${paused ? "Resume" : "Pause"} automatic demo updates`);
+        updatePauseButton.textContent = paused ? "Resume" : "Pause";
+        updateFrequency.textContent = paused ? "Paused" : "Every 5 seconds";
+        clearInterval(updateTimer);
+        if (!paused) updateTimer = setInterval(rotateDemoUpdate, 5000);
+      }
+
+      updateIndex = (updateIndex - 1 + demoUpdates.length) % demoUpdates.length;
+      rotateDemoUpdate();
+      updateTimer = setInterval(rotateDemoUpdate, 5000);
+      updatePauseButton.addEventListener("click", () => setDemoUpdatesPaused(!updatesPaused));
+      updateCollapseButton.addEventListener("click", () => {
+        const collapsed = liveUpdateStack.classList.toggle("is-collapsed");
+        updateCollapseButton.setAttribute("aria-expanded", String(!collapsed));
+        syncNotificationCount();
+      });
+      liveUpdateList.addEventListener("click", (event) => {
+        const dismissButton = event.target.closest(".update-dismiss");
+        if (!dismissButton) return;
+        dismissButton.closest(".live-update-card").remove();
+        syncNotificationCount();
+        (liveUpdateList.querySelector(".update-dismiss") || updateCollapseButton).focus();
+      });
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
+      }
+
+      function closePopover() {
+        popover.classList.add("hidden");
+        popover.classList.remove("impact-popover");
+        popover.innerHTML = "";
+        document.querySelectorAll("#searchButton, #notificationButton, #impactButton").forEach((button) => button.setAttribute("aria-expanded", "false"));
+        if (popoverTrigger?.isConnected) popoverTrigger.focus();
+        popoverTrigger = null;
+      }
+
+      function showSection(name) {
+        closePopover();
+        currentSection = name;
+        if (name === "Home") {
+          sectionPage.replaceChildren();
+          sectionPage.classList.add("hidden");
+          welcomeRow.classList.remove("hidden");
+          dashboardGrid.classList.remove("hidden");
+          document.title = "AI Assistant Dashboard";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+
+        const template = document.querySelector(`template[data-page="${name}"]`);
+        if (!template) throw new Error(`Missing page template for ${name}`);
+        sectionPage.replaceChildren(template.content.cloneNode(true));
+        hideDecorativeIcons(sectionPage);
+        sectionPage.classList.remove("hidden");
+        welcomeRow.classList.add("hidden");
+        dashboardGrid.classList.add("hidden");
+        document.title = `${name} - AI Assistant Dashboard`;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        const pageTitle = sectionPage.querySelector("h1");
+        pageTitle.tabIndex = -1;
+        pageTitle.focus({ preventScroll: true });
+      }
+
+      function openPopover(title, content, isImpact = false) {
+        popoverTrigger = document.activeElement;
+        popover.innerHTML = `<div class="popover-heading"><h3 id="popoverTitle">${title}</h3><button class="popover-close" id="popoverClose" type="button" aria-label="Close popover"><svg class="icon"><use href="#i-x"></use></svg></button></div>${content}`;
+        popover.classList.toggle("impact-popover", isImpact);
+        hideDecorativeIcons(popover);
+        popover.classList.remove("hidden");
+        if (popoverTrigger?.matches("#searchButton, #notificationButton, #impactButton")) popoverTrigger.setAttribute("aria-expanded", "true");
+        popover.querySelector("#popoverClose").addEventListener("click", closePopover);
+        const input = popover.querySelector("input");
+        if (input) input.focus();
+        else popover.querySelector("#popoverClose").focus();
+      }
+
+      function showPriorityNotifications() {
+        const content = '<p>Two randomly selected, fictional reminders. Check the source and timing before acting; this demo has no connected accounts.</p><div class="priority-notification-list" id="priorityNotificationList"></div>';
+        openPopover("Priority notifications", content);
+        const list = popover.querySelector("#priorityNotificationList");
+        priorityNotifications.forEach((notification) => {
+          const item = document.createElement("article");
+          item.className = "priority-notification";
+          const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          icon.classList.add("icon");
+          icon.setAttribute("aria-hidden", "true");
+          const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+          use.setAttribute("href", `#${notification.icon}`);
+          icon.append(use);
+          const copy = document.createElement("div");
+          copy.className = "priority-notification-copy";
+          const label = document.createElement("span");
+          label.className = "priority-notification-label";
+          label.textContent = notification.label;
+          const title = document.createElement("strong");
+          title.textContent = notification.title;
+          const detail = document.createElement("p");
+          detail.textContent = notification.detail;
+          const timing = document.createElement("small");
+          timing.textContent = notification.timing;
+          copy.append(label, title, detail, timing);
+          item.append(icon, copy);
+          list.append(item);
+        });
+      }
+
+      document.querySelectorAll(".nav-link").forEach((link) => {
+        link.addEventListener("click", () => {
+          document.querySelector(".nav-link.active")?.classList.remove("active");
+          document.querySelector(".nav-link[aria-current='page']")?.removeAttribute("aria-current");
+          link.classList.add("active");
+          link.setAttribute("aria-current", "page");
+          showSection(link.dataset.section);
+          if (mobileNavigation.matches) setMobileNavOpen(false, false);
+        });
+      });
+
+      dashboardGrid.addEventListener("click", (event) => {
+        const destination = event.target.closest("[data-navigate]");
+        if (destination) {
+          document.querySelector(`.nav-link[data-section="${destination.dataset.navigate}"]`)?.click();
+        }
+      });
+
+      sectionPage.addEventListener("click", (event) => {
+        const replySuggestion = event.target.closest("[data-fill-reply]");
+        if (replySuggestion) {
+          sectionPage.querySelector("#messageRecipient").textContent = replySuggestion.dataset.recipient;
+          const draft = sectionPage.querySelector("#replyDraft");
+          draft.value = replySuggestion.dataset.reply;
+          draft.focus();
+          showToast(`Suggested reply added for ${replySuggestion.dataset.recipient}. Nothing was sent.`);
+          return;
+        }
+        const previewReply = event.target.closest("[data-preview-reply]");
+        if (previewReply) {
+          const recipient = sectionPage.querySelector("#messageRecipient").textContent;
+          const draft = sectionPage.querySelector("#replyDraft").value.trim();
+          if (recipient === "Choose a suggested reply" || !draft) {
+            showToast("Choose a suggested reply and review the draft before previewing.");
+            return;
+          }
+          openPopover("Draft reply preview", '<p id="replyPreview"></p><p class="impact-note">Review this sample draft carefully. Nothing has been sent.</p>');
+          popover.querySelector("#replyPreview").textContent = `To ${recipient}: ${draft}`;
+          return;
+        }
+        const demoAction = event.target.closest("[data-demo-action]");
+        if (demoAction) {
+          showToast(demoAction.dataset.demoAction);
+          return;
+        }
+        const settingToggle = event.target.closest(".setting-toggle");
+        if (settingToggle) {
+          const enabled = settingToggle.getAttribute("aria-pressed") !== "true";
+          settingToggle.setAttribute("aria-pressed", String(enabled));
+          showToast(`${settingToggle.getAttribute("aria-label")} ${enabled ? "enabled" : "disabled"} for this demo.`);
+        }
+      });
+
+      document.querySelector("#listenButton").addEventListener("click", () => {
+        listening = !listening;
+        document.querySelector("#listenState").textContent = listening ? "Indicator on" : "Indicator paused";
+        document.querySelector("#listenHint").textContent = "Sample UI only · no audio recorded.";
+        document.querySelector("#commandPrompt").textContent = listening ? "Demo indicator on · no audio is captured." : "Demo indicator paused";
+        document.querySelector("#listenButton").setAttribute("aria-pressed", String(listening));
+        document.querySelector("#listenButton .dot").style.background = listening ? "var(--green)" : "#a1a5ad";
+      });
+
+      document.querySelector("#searchButton").addEventListener("click", () => {
+        openPopover("Search your dashboard", '<input id="dashboardSearch" type="search" placeholder="Try “calendar” or “orders”" aria-label="Search dashboard">');
+        const input = document.querySelector("#dashboardSearch");
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && input.value.trim()) {
+            const query = input.value.trim();
+            closePopover();
+            const searchRoot = currentSection === "Home" ? dashboardGrid : sectionPage;
+            searchRoot.querySelectorAll(".search-match").forEach((match) => match.classList.remove("search-match"));
+            const matches = [...searchRoot.querySelectorAll("h1, h2, h3, strong, p, td, small, button, .stat-label, .message-text, .event-text, .task-copy, .ride-copy, .product-copy")]
+              .filter((element) => element.textContent.toLowerCase().includes(query.toLowerCase()));
+            if (matches[0]) {
+              matches[0].classList.add("search-match");
+              matches[0].scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            showToast(matches.length ? `${matches.length} match${matches.length === 1 ? "" : "es"} found in ${currentSection}.` : `No matches found in ${currentSection}.`);
+          }
+        });
+      });
+
+      notificationButton.addEventListener("click", () => {
+        showPriorityNotifications();
+        priorityNotificationBadge.classList.add("hidden");
+        notificationButton.setAttribute("aria-label", "Notifications, priority updates viewed");
+      });
+
+      document.querySelector("#impactButton").addEventListener("click", () => {
+        const content = `
+          <p class="impact-intro">AI becoming part of everyday services could make life more convenient, but also makes privacy, choice, and accountability more important. There is no single inevitable outcome.</p>
+          <section class="impact-section" aria-labelledby="impact-tradeoffs">
+            <h4 id="impact-tradeoffs">What could change in daily life</h4>
+            <ul>
+              <li><strong>More data connected:</strong> calendars, messages, searches, purchases, location, and health records can reveal patterns about routines and relationships. Even ordinary details may support sensitive guesses, which can be wrong.</li>
+              <li><strong>Decisions shaped in the background:</strong> AI may sort what people see, flag who gets attention, or recommend actions. If people defer to it, a suggestion can influence a choice even when a human technically makes the final decision.</li>
+              <li><strong>Convenience traded for dependence:</strong> automation can save time, while constant assistance may make it harder to work without a service or to know when a person is monitoring, recording, or responding.</li>
+              <li><strong>Unequal errors and power:</strong> systems can reflect gaps or bias in their data. Mistakes matter more when used in areas like hiring, education, finance, health, or public services, especially when it is difficult to challenge them.</li>
+            </ul>
+          </section>
+          <section class="impact-section" aria-labelledby="impact-reality">
+            <h4 id="impact-reality">A realistic privacy picture</h4>
+            <p>It does not mean every AI is secretly recording everything. Data practices differ: some tools process information on a device; others send it to a provider, retain logs, or use data under specific settings and terms. The risk grows when many services collect detailed records, link them, keep them for a long time, or reuse them for purposes people did not expect. Policies, security, laws, and meaningful user controls all affect the outcome.</p>
+          </section>
+          <section class="impact-section" aria-labelledby="impact-choices">
+            <h4 id="impact-choices">Ways to keep more control</h4>
+            <ul>
+              <li>Share only what a tool needs; avoid entering sensitive details unless the service is appropriate for them.</li>
+              <li>Review microphone, location, contacts, history, retention, and model-training settings; turn off access you do not need.</li>
+              <li>For consequential decisions, ask how the recommendation was made, verify important facts, and seek a human review or correction where available.</li>
+              <li>Support clear limits, short retention, security, independent oversight, and a real way to opt out or appeal.</li>
+            </ul>
+          </section>
+          <p class="impact-note"><strong>About this dashboard:</strong> it is a fictional, standalone mockup. Its sample records are not real, it has no connected accounts or backend, and it does not record audio or transmit data.</p>`;
+        openPopover("If AI moves into everything", content, true);
+      });
+
+      document.querySelectorAll("[data-toast]").forEach((button) => {
+        button.addEventListener("click", () => showToast(button.dataset.toast));
+      });
+
+      document.querySelectorAll(".message-row").forEach((message) => {
+        message.addEventListener("click", () => showToast(message.dataset.message));
+      });
+
+      document.querySelectorAll(".task-row").forEach((task) => {
+        task.addEventListener("click", () => {
+          const done = task.classList.toggle("done");
+          task.setAttribute("aria-pressed", String(done));
+          const check = task.querySelector(".task-check");
+          check.innerHTML = done ? '<svg class="icon"><use href="#i-check"/></svg>' : "";
+          showToast(done ? "Task marked complete." : "Task moved back to your list.");
+        });
+      });
+
+      document.querySelectorAll(".action-button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const action = button.dataset.action;
+          if (action === "Ask anything") {
+            openPopover("Ask your assistant", '<input id="assistantQuestion" placeholder="What can I help with?" aria-label="Question for the assistant">');
+            const input = document.querySelector("#assistantQuestion");
+            input.addEventListener("keydown", (event) => {
+              if (event.key === "Enter" && input.value.trim()) {
+                const question = input.value.trim();
+                closePopover();
+                showToast(`I'll look into: “${question}”`);
+              }
+            });
+          } else {
+            const replies = {
+              "Summarize this": "Here's your day at a glance: 2 events, 3 open tasks, and one delivery arriving today.",
+              "Schedule event": "Event planner opened. Your next available slot is tomorrow at 10:30 AM.",
+              "Plan my day": "Your sample plan is ready: review the portfolio, attend Team Sync, and keep the gym slot.",
+              "Order something": "Shop assistant opened. Tell me what you'd like to find.",
+              "Control home": "Smart home is online. Your lights are set to 70%."
+            };
+            showToast(replies[action]);
+          }
+        });
+      });
+
+      document.querySelector("#periodButton").addEventListener("click", (event) => {
+        const button = event.currentTarget;
+        const periods = ["7d", "30d", "90d"];
+        const current = periods.indexOf(button.firstChild.textContent.trim());
+        const period = periods[(current + 1) % periods.length];
+        const trends = {
+          "7d": { label: "Fictional seven-day activity trend", path: "M2 49 C16 42 21 39 34 36 S53 22 67 21 S91 34 110 37 S130 42 145 33 S169 28 184 18 S207 5 225 12 S244 22 254 14 S267 5 278 8" },
+          "30d": { label: "Fictional 30-day activity trend", path: "M2 39 C20 32 27 41 45 34 S68 18 84 26 S105 45 123 31 S148 16 165 23 S190 39 207 20 S233 14 248 19 S265 27 278 9" },
+          "90d": { label: "Fictional 90-day activity trend", path: "M2 46 C19 43 27 25 43 31 S63 48 81 39 S104 13 121 18 S145 35 162 29 S188 8 205 15 S230 36 246 22 S263 14 278 5" }
+        };
+        button.firstChild.textContent = period;
+        button.setAttribute("aria-label", `Activity range: last ${period.slice(0, -1)} days. Activate to cycle range.`);
+        const chart = dashboardGrid.querySelector(".chart");
+        chart.setAttribute("aria-label", trends[period].label);
+        chart.querySelector("path").setAttribute("d", trends[period].path);
+        showToast(`Activity overview updated to ${button.firstChild.textContent}.`);
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!popover.classList.contains("hidden") && !popover.contains(event.target) &&
+            !event.target.closest("#searchButton, #notificationButton, #impactButton, .action-button, [data-preview-reply]")) closePopover();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closePopover();
+          if (sidebar.classList.contains("mobile-open")) setMobileNavOpen(false);
+        }
+      });
+    </script>
+  </body>
+</html>
