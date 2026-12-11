@@ -268,6 +268,26 @@
       .tap-game-feedback { min-height: 18px; }
       .popover input { width: 100%; height: 36px; margin-top: 9px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; outline: none; font-size: 12px; }
       .popover input:focus { border-color: #aab1bb; }
+      .terms-overlay { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 24px; background: #101318b8; }
+      .terms-overlay[hidden] { display: none; }
+      .terms-dialog { display: flex; width: min(620px, 100%); max-height: min(760px, 100%); flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 24px 70px #0004; }
+      .terms-header { padding: 24px 26px 16px; border-bottom: 1px solid var(--line); }
+      .terms-header h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.5px; }
+      .terms-header p, .terms-content p, .terms-content li { color: var(--muted); font-size: 13px; line-height: 1.6; }
+      .terms-header p, .terms-content p { margin: 0; }
+      .terms-content { overflow-y: auto; padding: 18px 26px; }
+      .terms-content h3 { margin: 18px 0 5px; font-size: 14px; }
+      .terms-content h3:first-child { margin-top: 0; }
+      .terms-content ul { margin: 6px 0 0; padding-left: 20px; }
+      .terms-content li + li { margin-top: 5px; }
+      .terms-footer { padding: 16px 26px 22px; border-top: 1px solid var(--line); }
+      .terms-acceptance { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; color: #343943; font-size: 12px; line-height: 1.5; }
+      .terms-acceptance input { flex: 0 0 auto; margin: 2px 0 0; accent-color: #17191d; }
+      .terms-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+      .terms-button { min-height: 42px; padding: 0 16px; border: 1px solid #17191d; border-radius: 9px; background: #17191d; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .terms-button:disabled { border-color: #a8abb1; background: #a8abb1; cursor: not-allowed; }
+      .terms-button-secondary { border-color: var(--line); background: #fff; color: var(--ink); }
+      .terms-feedback { min-height: 19px; margin: 10px 0 0 !important; color: #a32222 !important; font-size: 12px !important; }
       .full-page { padding: 25px 3px 48px; }
       .full-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
       .full-page-header h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); font-weight: 650; letter-spacing: -1.2px; }
@@ -445,6 +465,12 @@
         .wearable-footer { align-items: flex-start; flex-direction: column; }
       }
       @media (max-width: 560px) {
+        .terms-overlay { align-items: end; padding: 10px; }
+        .terms-dialog { max-height: calc(100dvh - 20px); border-radius: 14px; }
+        .terms-header { padding: 20px 18px 14px; }
+        .terms-header h2 { font-size: 19px; }
+        .terms-content { padding: 16px 18px; }
+        .terms-footer { padding: 14px 18px 18px; }
         .topbar { height: 70px; justify-content: flex-start; }
         .listen-pill { width: calc(100% - 120px); height: 44px; padding: 0 10px; gap: 8px; }
         .listen-copy { display: block; line-height: 1.35; }
@@ -651,7 +677,7 @@
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
     </svg>
 
-    <div class="app">
+    <div class="app" id="app" inert>
       <aside class="sidebar">
         <div class="sidebar-header">
           <div class="brand" role="img" aria-label="TAP">
@@ -1350,10 +1376,71 @@
       </div>
       <div class="live-update-list" id="liveUpdateList" role="status" aria-live="polite" aria-relevant="additions text" aria-atomic="false"></div>
     </aside>
+    <section class="terms-overlay" id="termsOverlay" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-describedby="termsSummary">
+      <div class="terms-dialog">
+        <header class="terms-header">
+          <h2 id="termsTitle">TAP Network Terms of Service</h2>
+          <p id="termsSummary">Fictional service terms for the proposed TAP wearable-energy and AI network. Review them before entering the concept demo.</p>
+        </header>
+        <div class="terms-content">
+          <p><strong>Fictional sample:</strong> These in-world terms describe a proposed service and are not an operating agreement. The TAP Network, TAP Motion Band, energy-routing service, and related accounts do not exist in this demo.</p>
+
+          <h3>1. The TAP Network</h3>
+          <p>The fictional TAP Network connects compatible motion-harvesting wearables with participating computing partners. If this service existed, you would need to create an account, pair a supported device, and enable Energy Share to participate.</p>
+
+          <h3>2. Movement energy and allocation</h3>
+          <p>In the imagined service, a paired wearable could convert a portion of movement into electricity. By enabling Energy Share, you would authorize TAP to measure the electricity the device actually captures, reserve what it needs to operate, and pool eligible surplus for transfer to participating computing facilities for AI workloads. This would not harvest your body’s total energy or guarantee that your contribution powers a particular AI request. Captured output could be small, variable, or unavailable, and conversion and transfer would involve losses.</p>
+
+          <h3>3. TAP credits and AI features</h3>
+          <p>The fictional service may show TAP credits based on estimated contributions and activity. Credits would be service units only: not cash, ownership, a direct electricity measurement, or a promise of compute capacity. AI-generated content could be inaccurate, incomplete, or unsuitable for important decisions; verify it independently and do not treat it as medical, legal, or financial advice.</p>
+
+          <h3>4. Device data and permissions</h3>
+          <p>To operate the imagined network, TAP would need device status and contribution estimates to calculate and route energy, maintain your account, and show service history. Pairing a device would require your permission. You could disconnect a device or turn off Energy Share; doing so would stop future contributions, subject to any processing already underway. The fictional terms do not authorize microphone recording.</p>
+
+          <h3>5. Safe, voluntary participation</h3>
+          <p>Participation would be voluntary. Do not change your activity or exercise unsafely to increase a contribution. Follow device instructions, stop using a wearable if it causes discomfort, and disconnect it whenever you choose.</p>
+
+          <h3>6. Availability and changes</h3>
+          <p>The imagined network would depend on compatible devices, energy-conversion limits, connectivity, and partner infrastructure. TAP could not guarantee continuous service, a minimum energy contribution, or a specific AI benefit. Any real service would require its own final terms and privacy disclosures.</p>
+
+          <h3>7. What this website actually does</h3>
+          <p>This website is only a concept demo: no wearable, sensor, account, AI service, or energy network is connected, and it does not collect or route physical energy. Its token meter is simulated from page activity, text, and mini-games; its points are not electricity. The voice-status indicator does not record audio. Visiting the website itself uses electricity on your device and may use it in network or hosting infrastructure; this demo does not measure that usage. Fictional dashboard and health values are not real measurements or advice.</p>
+
+          <h3>Accepting these sample terms</h3>
+          <p>By continuing, you acknowledge that these terms describe a fictional proposed service, not a real TAP energy or AI product. Your choice is saved in this browser’s local storage; clearing site data removes it.</p>
+        </div>
+        <footer class="terms-footer">
+          <label class="terms-acceptance"><input id="termsCheckbox" type="checkbox" /><span>I have read and agree to the fictional TAP Network terms, and understand that this demo does not collect or route physical energy.</span></label>
+          <div class="terms-actions">
+            <button class="terms-button" id="termsAccept" type="button" disabled>I agree &amp; continue</button>
+            <button class="terms-button terms-button-secondary" id="termsDecline" type="button">I do not agree</button>
+          </div>
+          <p class="terms-feedback" id="termsFeedback" role="status" aria-live="polite"></p>
+        </footer>
+      </div>
+    </section>
     <div id="popover" class="popover hidden" role="dialog" aria-modal="false" aria-labelledby="popoverTitle" tabindex="-1"></div>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script>
+      const app = document.querySelector("#app");
+      const termsOverlay = document.querySelector("#termsOverlay");
+      const termsCheckbox = document.querySelector("#termsCheckbox");
+      const termsAcceptButton = document.querySelector("#termsAccept");
+      const termsDeclineButton = document.querySelector("#termsDecline");
+      const termsFeedback = document.querySelector("#termsFeedback");
+      const termsStorageKey = "tap-demo-terms-v2";
+      let termsAccepted = false;
+      try {
+        termsAccepted = localStorage.getItem(termsStorageKey) === "accepted";
+      } catch {
+        termsFeedback.textContent = "Your browser could not access local storage. The agreement cannot be saved, so the site will remain locked.";
+      }
+      if (termsAccepted) {
+        app.inert = false;
+        termsOverlay.hidden = true;
+      }
+
       const toast = document.querySelector("#toast");
       const popover = document.querySelector("#popover");
       const sectionPage = document.querySelector("#sectionPage");
@@ -1523,10 +1610,14 @@
         if (!paused) updateTimer = setInterval(rotateDashboardUpdate, 5000);
       }
 
-      updateIndex = (updateIndex - 1 + dashboardUpdates.length) % dashboardUpdates.length;
-      rotateDashboardUpdate();
-      updateTimer = setInterval(rotateDashboardUpdate, 5000);
-      setInterval(() => burnEnergyTokens("task"), 5000);
+      function startBackgroundActivity() {
+        if (!termsAccepted || updateTimer) return;
+        updateIndex = (updateIndex - 1 + dashboardUpdates.length) % dashboardUpdates.length;
+        rotateDashboardUpdate();
+        updateTimer = setInterval(rotateDashboardUpdate, 5000);
+        setInterval(() => burnEnergyTokens("task"), 5000);
+      }
+
       updatePauseButton.addEventListener("click", () => setDashboardUpdatesPaused(!updatesPaused));
       updateCollapseButton.addEventListener("click", () => {
         const collapsed = liveUpdateStack.classList.toggle("is-collapsed");
@@ -2001,11 +2092,47 @@
             !event.target.closest("#searchButton, #notificationButton, #contributionButton, #impactButton, .action-button, [data-preview-reply]")) closePopover();
       });
       document.addEventListener("keydown", (event) => {
+        if (!termsOverlay.hidden && event.key === "Tab") {
+          const focusable = [termsCheckbox, ...(termsCheckbox.checked ? [termsAcceptButton] : []), termsDeclineButton];
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && (document.activeElement === first || !termsOverlay.contains(document.activeElement))) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && (document.activeElement === last || !termsOverlay.contains(document.activeElement))) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
         if (event.key === "Escape") {
           closePopover();
           if (sidebar.classList.contains("mobile-open")) setMobileNavOpen(false);
         }
       });
+
+      termsCheckbox.addEventListener("change", () => {
+        termsAcceptButton.disabled = !termsCheckbox.checked;
+      });
+      termsAcceptButton.addEventListener("click", () => {
+        if (!termsCheckbox.checked) return;
+        try {
+          localStorage.setItem(termsStorageKey, "accepted");
+        } catch {
+          termsFeedback.textContent = "Your browser could not save your agreement. Enable local storage to continue.";
+          return;
+        }
+        termsAccepted = true;
+        termsOverlay.hidden = true;
+        app.inert = false;
+        termsFeedback.textContent = "";
+        startBackgroundActivity();
+        document.querySelector("#main-content").focus();
+      });
+      termsDeclineButton.addEventListener("click", () => {
+        termsFeedback.textContent = "You must agree to the demo terms to use this site. You can close this tab if you do not agree.";
+      });
+      if (termsAccepted) startBackgroundActivity();
+      else termsCheckbox.focus();
     </script>
   </body>
 </html>
